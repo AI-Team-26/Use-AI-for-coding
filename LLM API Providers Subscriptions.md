@@ -2,6 +2,7 @@
 
 | Provider       | $/m (min) | PAYG | Min top up | Free models | Models        | Pricing |
 | -------------- | --------- | ---- | ---------- | ----------- | ------------- | ------- |
+| Dalila         |           |      |            |             |               |         |
 | DeepSeek       |           | Ok   |            | ❔          | Few and cheap |         |
 | Xiaomi         | 6.00      | Ok   | 50         | ❔          |               |         |
 | AliBaba        |           |      |            | ❌         |               |         |
@@ -15,6 +16,11 @@
 | Novita.ai      | 20.00     | Yes  | 5          |             | many, cheap   | good    |
 | Kiro.dev       |           |      |            | ❔          |               |         |
 | TokenHarbor.ai |           |      |            | ✔️         |               |         |
+
+# Dalila
+
+https:/app.dalila.dev  
+https://api.dalila.dev/v1/chat/completions
 
 
 ### DeepSeek

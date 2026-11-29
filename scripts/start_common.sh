@@ -212,7 +212,7 @@ select_org_repo() {
         echo -e "${YELLOW}${WARNING_EMOJI} Cannot list the repositories of '$GITHUB_ORG'. Enter the URL manually.${NC}"
         return 1
     fi
-    mapfile -t repos < <(printf '%s\n' "$listing" | sort)
+    mapfile -t repos < <(printf '%s\n' "$listing" | grep -v '.pnpm-store' | sort )
     # A repo whose name already has a folder in /projects is skipped.
     for name in "${repos[@]}"; do
         if [[ -n "$name" && ! -d "$project_folder/$name" ]]; then

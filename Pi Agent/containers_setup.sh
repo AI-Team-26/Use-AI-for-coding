@@ -40,6 +40,7 @@ GITHUB_COMMIT_EMAIL=$GITHUB_COMMIT_EMAIL
 EXA_API_KEY=$EXA_API_KEY
 EOF
 
+
 # Set GitHub PAT (for Agent Account and Organization)
 account_pat="$GITHUB_AGENT_ACCOUNT_PAT"
 org_pat="$GITHUB_ORG_PAT"
@@ -110,12 +111,14 @@ for agent in "${!agents[@]}"; do
     sed -i "s/{{MISTRAL_API_KEY}}/$MISTRAL_API_KEY/g" "$docker_volume_pi_agent/models.json"
     sed -i "s/{{DEEPSEEK_API_KEY}}/${DEEPSEEK_API_KEY:-}/g" "$docker_volume_pi_agent/models.json"
     sed -i "s/{{AELDER_API_KEY}}/${AELDER_API_KEY:-}/g" "$docker_volume_pi_agent/models.json"
+    sed -i "s/{{DALILA_API_KEY}}/$DALILA_API_KEY/g" "$docker_volume_pi_agent/models.json"
 
     sed -i "s/{{OFOX_API_KEY}}/$OFOX_API_KEY/g" "$docker_volume_pi_agent/models.json"
     sed -i "s/{{GEMINI_API_KEY}}/$GEMINI_API_KEY_PI_AGENT/g" "$docker_volume_pi_agent/models.json"
     sed -i "s/{{ALIBABA_API_KEY}}/$ALIBABA_API_KEY/g" "$docker_volume_pi_agent/models.json"
     sed -i "s/{{ALIBABA_API_KEY_PLAN}}/$ALIBABA_API_KEY_PLAN/g" "$docker_volume_pi_agent/models.json"
     sed -i "s/{{ENTRIM_API_KEY}}/$ENTRIM_API_KEY_PI_AGENT/g" "$docker_volume_pi_agent/models.json"
+    
 
     echo -e "✔️  Done copying for ${agent}"
 done
