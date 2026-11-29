@@ -90,7 +90,7 @@ select_project() {
     # aborts without running its body and would re-enter the function endlessly.
     while true; do
         #mapfile -t projects < <(find "$project_folder" -mindepth 1 -maxdepth 1 -type d ! -name ".pnpm-store" -printf "%f\n")
-        mapfile -t projects < <(find "$project_folder" -mindepth 1 -maxdepth 1 -type d -printf "%f\n")
+        mapfile -t projects < <(find "$project_folder" -mindepth 1 -maxdepth 1 -type d -printf "%f\n" | grep -v ".pnpm-store")
 
         echo $'\n\e[34m------------------------------------------------\e[0m'
 
@@ -212,7 +212,7 @@ select_org_repo() {
         echo -e "${YELLOW}${WARNING_EMOJI} Cannot list the repositories of '$GITHUB_ORG'. Enter the URL manually.${NC}"
         return 1
     fi
-    mapfile -t repos < <(printf '%s\n' "$listing" | grep -v '.pnpm-store' | sort )
+    mapfile -t repos < <(printf '%s\n' "$listing" | sort )
     # A repo whose name already has a folder in /projects is skipped.
     for name in "${repos[@]}"; do
         if [[ -n "$name" && ! -d "$project_folder/$name" ]]; then
