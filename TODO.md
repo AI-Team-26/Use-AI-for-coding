@@ -97,6 +97,10 @@ While you do the code changes, **consider side effects** and required rework or 
 Test it when possible.\n\ [cut]"
     This is usefull to generate the prompt for harnesses that doesn't have the command or for external tools, maybe web Agents.
 
+- Feature 102 | Menu is hidden when the shall is reopened on an already running agent.
+  I'm not sure how (and if) is possible to recognize this event/situation, so a workaround can be reprint the menu when there is this message: "⚠️ Invalid selection".
+  This is a workaround because the user has to enter an invalid inout ("0", a number too big or a non-number).
+
 ### Pi Agent
 
 - Feature 26 [SUSPENDED] | Pi agent: https://pi.dev/packages/pi-voice-stt tp add voice commands to Pi
