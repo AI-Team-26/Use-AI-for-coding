@@ -4,8 +4,6 @@
  * It will ask the agent to check the current branch sttaus, PR comments and uncommitted changes.
  * It will then ask the agent to recap the TODO and suggest the next step.
  * It asks it also to create a table of the TODO content.
- * The TODO.md content is fetched from origin/main and given to the agent in full,
- * so the recap never uses a stale local copy. Only the displayed block is truncated.
  *
  * /todo      -> base command
  * /todo show -> base command plus print of the TODO.md
@@ -87,7 +85,7 @@ export default function todoExtension(pi: ExtensionAPI) {
                         await newCtx.sendMessage({
                             customType: `${EXTENSION}`,
                             content:
-                                `Here is the latest TODO.md, fetched from origin/main. Use this content for the backlog; do not read the local TODO.md file, it may be older.\n\n${loaded.content ?? ""}\n\n` +
+                                `Here is the latest TODO.md, fetched from origin/main:\n\n${loaded.content ?? ""}\n\n` +
                                 "Show all the Features and Bugs of the TODO backlog in a simple table.\n Use these icons to identify the tasks:\n \
 🟢 Feature (backlog, available), \
 🐞 Bug (backlog), \
