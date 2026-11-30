@@ -12,9 +12,6 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent"
 import { execSync } from "node:child_process"
 
-const EXTENSION = "TODO-TASK"
-const MAX_CHARS = 4096
-
 type TodoLoadResult = { ok: boolean; content?: string; detail?: string }
 
 // Read the latest TODO.md from origin/main WITHOUT switching branches or
@@ -68,22 +65,9 @@ export default function todoExtension(pi: ExtensionAPI) {
             try {
                 result = await ctx.newSession({
                     withSession: async (newCtx) => {
-                        if (showTodo) {
-                            const displayContent = loaded.content ?? ""
-
-                            const truncated =
-                                displayContent.length > MAX_CHARS ? `${displayContent.slice(0, MAX_CHARS)}\n\n... [truncated]` : displayContent
-
-                            await newCtx.sendMessage({
-                                customType: "markdown-block",
-                                content: `${truncated}`,
-                                display: true,
-                                details: {},
-                            })
-                        }
-
+                        // One message: the agent always gets the full TODO; /todo show also displays it.
                         await newCtx.sendMessage({
-                            customType: `${EXTENSION}`,
+                            customType: "markdown-block",
                             content:
                                 `Here is the latest TODO.md, fetched from origin/main:\n\n${loaded.content ?? ""}\n\n` +
                                 "Show all the Features and Bugs of the TODO backlog in a simple table.\n Use these icons to identify the tasks:\n \
@@ -97,7 +81,8 @@ export default function todoExtension(pi: ExtensionAPI) {
 Show the Feature and Bug number clearly (`Feature N`, `Bug N`).\n \
 Show only relevant data, don't show info that are not useful (like done things).\n \
 Suggest to use `/feature <N> [note]` or `/bugfix <N> [note]` to start a task, `/pr <PR>` to review a PR and `/continue <N>` to continue the work of a task.",
-                            display: false,
+                            display: showTodo,
+                            details: {},
                         })
 
                         // Initial prompt: steer the fresh session's first turn
