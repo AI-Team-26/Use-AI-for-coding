@@ -67,7 +67,7 @@ export default function todoExtension(pi: ExtensionAPI) {
                     withSession: async (newCtx) => {
                         // One message: the agent always gets the full TODO; /todo show also displays it.
                         await newCtx.sendMessage({
-                            customType: "markdown-block",
+                            customType: "todo",
                             content:
                                 `Here is the latest TODO.md, fetched from origin/main:\n\n${loaded.content ?? ""}\n\n` +
                                 "Show all the Features and Bugs of the TODO backlog in a simple table.\n Use these icons to identify the tasks:\n \
