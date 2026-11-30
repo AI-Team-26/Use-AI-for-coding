@@ -89,6 +89,14 @@
   One helper (e.g. `choose_from_menu item...` returning the choice in a global) would remove
   the copies and keep ESC/EOF handling identical everywhere. From PR #192 review.
 
+- Feature 101 - add an option to the /feature and /bug (and /bugfix) /comamnds to only print the prompt.
+  Example: 
+    /feature 10 -show  (or -primnt or -dry)
+    It print in hte TUI the prompt: "If the bug is not present in the TODO backlog or the task is not 100% clear, ask for clarification from the user.\n\
+While you do the code changes, **consider side effects** and required rework or refactoring**. Leave "TODO" comments in the code if needed.\n\
+Test it when possible.\n\ [cut]"
+    This is usefull to generate the prompt for harnesses that doesn't have the command or for external tools, maybe web Agents.
+
 ### Pi Agent
 
 - Feature 26 [SUSPENDED] | Pi agent: https://pi.dev/packages/pi-voice-stt tp add voice commands to Pi
