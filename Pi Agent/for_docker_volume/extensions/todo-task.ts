@@ -20,12 +20,14 @@
  *   /feature 10 "ignore existing PR" — Start implementing feature 10 with note "ignoring existing PR".
  *   /feature 7.1                     — Start implementing feature 7.1 .
  *   /feature 10 -show                — Only print the task prompt in the TUI (also -print or -dry); nothing is started.
+ *                                      The flag counts only as the exact first parameter after the number.
  *   /feature end                     — End the current feature without saving timing data.
  *
  *   /bugfix 7                        — Start fixing bug 7 from the TODO backlog.
  *   /bugfix 7 ignore existing PR     — Start fixing bug 7 with note "ignoring existing PR".
  *   /bugfix 7 "my custom note"       — Start fixing bug 7with note "ignoring existing PR"
  *   /bugfix 7 -show                  — Only print the task prompt in the TUI (also -print or -dry); nothing is started.
+ *                                      The flag counts only as the exact first parameter after the number.
  *   /bugfix end                      — End the current bug without saving timing data.
  *
  * The extension:
@@ -372,27 +374,29 @@ export default function todoFeatureExtension(pi: ExtensionAPI) {
 
     // Helper to parse command arguments for feature/bug
     // return number as 0 when command it is called with "end" argument
-    // -show / -print / -dry anywhere in the arguments: only print the prompt, start nothing
+    // -show / -print / -dry count as a flag only when they are the exact first parameter
+    // after the number. Anywhere else (including inside the note) they are plain note text.
     function parseCommandArgs(args: string): { number: number; note: string | undefined; showOnly: boolean; error: string | null } {
         const raw = args.trim()
-        const showOnly = /(^|\s)-(show|print|dry)\b/.test(raw)
-        const trimmed = raw.replace(/(^|\s)-(show|print|dry)\b/g, "$1").trim()
-        if (trimmed === "end") return { number: 0, note: undefined, showOnly, error: null } // special case handled outside
+        if (raw === "end") return { number: 0, note: undefined, showOnly: false, error: null } // special case handled outside
 
         // Try to parse feature/bug number
-        const numberMatch = trimmed.match(/^([0-9]+(?:\.[0-9]+)?)\s*(.*)$/)
+        const numberMatch = raw.match(/^([0-9]+(?:\.[0-9]+)?)\s*(.*)$/)
         if (!numberMatch)
-            return { number: -1, note: undefined, showOnly, error: "❌ Usage: /feature <number> [optional note] [-show]  —  e.g. /feature 10 or /feature 10 ignore existing PR" }
+            return { number: -1, note: undefined, showOnly: false, error: "❌ Usage: /feature <number> [-show] [optional note]  —  e.g. /feature 10 or /feature 10 -show ignore existing PR" }
 
         let number: number
         let note: string | undefined
 
         number = parseFloat(numberMatch[1])
         if (isNaN(number) || number <= 0)
-            return { number: -1, note: undefined, showOnly, error: "❌ Usage: /feature <number> [optional note] [-show]  —  e.g. /feature 10 or /feature 10 ignore existing PR" }
+            return { number: -1, note: undefined, showOnly: false, error: "❌ Usage: /feature <number> [-show] [optional note]  —  e.g. /feature 10 or /feature 10 -show ignore existing PR" }
 
         // Group 2 may be absent depending on the regex engine — guard before accessing.
-        const notePart = numberMatch.length > 2 ? (numberMatch[2] ?? "").trim() : ""
+        let notePart = numberMatch.length > 2 ? (numberMatch[2] ?? "").trim() : ""
+        const flagMatch = notePart.match(/^-(show|print|dry)(?=\s|$)\s*(.*)$/)
+        const showOnly = flagMatch !== null
+        if (flagMatch) notePart = (flagMatch[2] ?? "").trim()
         if (notePart) {
             // Remove surrounding quotes if present
             if ((notePart.startsWith('"') && notePart.endsWith('"')) || (notePart.startsWith("'") && notePart.endsWith("'"))) {
@@ -410,10 +414,6 @@ export default function todoFeatureExtension(pi: ExtensionAPI) {
         // -show: print the prompt in the transcript and change nothing — no git, no files,
         // no session switch, no running-task state. Must stay before any state write below.
         if (showOnly) {
-            if (number === 0) {
-                ctx.ui.notify("❌ -show needs a task number, not end. e.g. /feature 10 -show", "error")
-                return
-            }
             pi.appendEntry(PROMPT_ENTRY_TYPE, {
                 title: `Prompt for /${type === "feature" ? "feature" : "bugfix"} ${number} (copy it for other tools — not sent to the agent):`,
                 text: buildTaskPrompt(type, number, note),
@@ -541,7 +541,7 @@ export default function todoFeatureExtension(pi: ExtensionAPI) {
     })
 
     pi.registerCommand("feature", {
-        description: "Implement a feature from the TODO backlog. Usage: /feature <number> [note] [-show] or /feature end",
+        description: "Implement a feature from the TODO backlog. Usage: /feature <number> [-show] [note] or /feature end",
         handler: async (args, ctx) => {
             const { number, note, showOnly, error } = parseCommandArgs(args)
             if (error) {
@@ -554,7 +554,7 @@ export default function todoFeatureExtension(pi: ExtensionAPI) {
 
     // "/bug" is a built-in Pi interactive command, cannot be used.
     pi.registerCommand("bugfix", {
-        description: "Implement the fix for a bug from the TODO backlog. Usage: /bugfix <number> [note] [-show] or /bugfix end",
+        description: "Implement the fix for a bug from the TODO backlog. Usage: /bugfix <number> [-show] [note] or /bugfix end",
         handler: async (args, ctx) => {
             const { number, note, showOnly, error } = parseCommandArgs(args)
             if (error) {
