@@ -8,7 +8,7 @@
   - a) Shared argument parser + prompt entry. `parseCommandArgs` (`todo-task.ts`) and `parseReviewArgs`
     (`pr-review.ts`) share the same flag/quote/dash rules; a common helper must parametrize the differences
     (float vs integer number, the `"end"` special case, the usage/error strings). Both callers return on `error`
-    before reading the number, so the error-path number (today `-1` vs `0`) can become one value, not a parameter.
+    before reading the number, so the error-path number needs no parameter: use `-1`; `0` stays reserved for `end`.
     `PROMPT_ENTRY_TYPE`, `PromptEntryData`, the `registerEntryRenderer` callback and the `appendEntry` print path
     are duplicated in both files (only the type string and title differ)
     → a small `_shared/prompt-entry.ts` taking the entry type at registration; title and text are passed at each append.
@@ -17,7 +17,8 @@
     the same way `PrWatcherDeps` does (the deleted wrapper's parse-error callback uses both). `PrView` stays in `todo-task/pr-watcher.ts`, its only consumer;
     drop the unused `PrView` import in `todo-task.ts`. Delete the two local `viewPr` wrappers (`todo-task.ts`,
     `todo-task/pr-watcher.ts`): call the base `viewPr` in `_shared/github.ts` directly, keeping each caller's
-    error callback and field set.
+    error callback and field set. The `[PR N CREATED]` handler that stays in `todo-task.ts` also calls the
+    deleted wrapper; it keeps a local one-line wrapper over the base.
   The sender fallback that remains in `todo-task.ts` (`MessageSender`, `messageSender`, `activePi`, ~25 lines)
   stays there: it reads and resets state that lives in that file on session replacement, so it cannot move
   without redesigning that state.
