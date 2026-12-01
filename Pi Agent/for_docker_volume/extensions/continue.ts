@@ -32,8 +32,9 @@ export default function continueExtension(pi: ExtensionAPI) {
                 return
             }
             // An empty branch name means detached HEAD: treat it like a work branch.
-            // "steer" queues the prompt when the agent is mid-turn instead of erroring.
-            pi.sendUserMessage(branch === "main" ? ON_MAIN_PROMPT : ON_BRANCH_PROMPT, { deliverAs: "steer" })
+            // "followUp" queues the prompt until the current turn ends: the status check
+            // should run on finished work, not interrupt the agent mid-edit.
+            pi.sendUserMessage(branch === "main" ? ON_MAIN_PROMPT : ON_BRANCH_PROMPT, { deliverAs: "followUp" })
         },
     })
 }
