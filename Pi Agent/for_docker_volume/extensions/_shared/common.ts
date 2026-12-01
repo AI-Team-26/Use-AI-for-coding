@@ -93,22 +93,76 @@ export function createDebug(name: string, enabled = false): (message: string) =>
     }
 }
 
-// Checkout main + pull so we read the latest TODO.md; notifies with the real error on failure.
-export function pullLatestMain(getCtx: ContextGetter, cwd: string): boolean {
-    try {
-        // --rebase reconciles divergent branches without a merge commit;
-        // --autostash keeps uncommitted work out of the way.
-        execSync("git checkout main && git pull --rebase --autostash", {
-            cwd,
-            encoding: "utf-8",
-            stdio: "pipe",
-        })
-        safeNotify(getCtx, `Moved to updated main branch`, "info")
-        return true
-    } catch (err) {
+/**
+ * Checkout main + pull so we read the latest TODO.md; notifies with the real error on failure.
+ * Local changes can block the checkout (--autostash only covers the pull): when they do,
+ * ask once whether to stash or discard them, then retry the checkout a single time.
+ */
+export async function pullLatestMain(getCtx: ContextGetter, cwd: string): Promise<boolean> {
+    const run = (command: string): string => execSync(command, { cwd, encoding: "utf-8", stdio: "pipe" })
+    const fail = (err: unknown): boolean => {
         const e = err as { stderr?: string; message: string }
         const detail = (e.stderr ?? "").trim() || e.message
         safeNotify(getCtx, `❌ Git update failed: ${detail}`, "error")
         return false
     }
+
+    try {
+        run("git checkout main")
+    } catch (err) {
+        let dirty = false
+        try {
+            dirty = run("git status --porcelain").trim() !== ""
+        } catch {
+            // status itself failed: treat as a plain git error below
+        }
+        const ctx = getCtx()
+        if (!dirty || ctx === null || !ctx.hasUI) return fail(err)
+
+        const STASH = "Stash the changes and continue (restore later with git stash pop)"
+        const DISCARD = "Discard the changes permanently and continue"
+        const choice = await ctx.ui.select("Local changes block the switch to main. What should happen to them?", [
+            STASH,
+            DISCARD,
+            "Cancel — stay on the current branch",
+        ])
+        if (choice === STASH) {
+            try {
+                run("git stash push -u -m 'pi auto-stash before switch to main'")
+            } catch (stashErr) {
+                return fail(stashErr)
+            }
+            safeNotify(getCtx, 'Changes stashed — run "git stash pop" when back on your branch.', "info")
+        } else if (choice === DISCARD) {
+            const confirmed = await ctx.ui.confirm(
+                "Discard local changes",
+                "This permanently deletes all local changes, including staged and untracked files. Continue?",
+            )
+            if (!confirmed) return fail(err)
+            try {
+                run("git reset --hard")
+                run("git clean -fd")
+            } catch (discardErr) {
+                return fail(discardErr)
+            }
+        } else {
+            // Cancel, ESC or dismissed dialog
+            return fail(err)
+        }
+        try {
+            run("git checkout main")
+        } catch (retryErr) {
+            return fail(retryErr)
+        }
+    }
+
+    try {
+        // --rebase reconciles divergent branches without a merge commit;
+        // --autostash keeps uncommitted work out of the way during the pull.
+        run("git pull --rebase --autostash")
+    } catch (err) {
+        return fail(err)
+    }
+    safeNotify(getCtx, `Moved to updated main branch`, "info")
+    return true
 }
