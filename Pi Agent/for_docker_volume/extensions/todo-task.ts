@@ -556,7 +556,7 @@ export default function todoFeatureExtension(pi: ExtensionAPI) {
     })
 
     pi.registerCommand("feature", {
-        description: "Implement a feature from the TODO backlog. Usage: /feature <number> [-show] [note] or /feature end",
+        description: "Implement a feature from the TODO backlog. Usage: /feature <number> [-show|-print|-dry] [note] or /feature end",
         handler: async (args, ctx) => {
             const { number, note, showOnly, error } = parseCommandArgs(args, "feature")
             if (error) {
@@ -573,7 +573,7 @@ export default function todoFeatureExtension(pi: ExtensionAPI) {
 
     // "/bug" is a built-in Pi interactive command, cannot be used.
     pi.registerCommand("bugfix", {
-        description: "Implement the fix for a bug from the TODO backlog. Usage: /bugfix <number> [-show] [note] or /bugfix end",
+        description: "Implement the fix for a bug from the TODO backlog. Usage: /bugfix <number> [-show|-print|-dry] [note] or /bugfix end",
         handler: async (args, ctx) => {
             const { number, note, showOnly, error } = parseCommandArgs(args, "bugfix")
             if (error) {
