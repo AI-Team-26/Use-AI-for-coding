@@ -8,6 +8,9 @@
  * /bugfix N [note] — Optionally includes a note with the bug fix start.
  * /bugfix end — Ends the current bug without saving timing (unreliable).
  *
+ * /bug cannot be used for tasks: it is Pi's built-in command that reports a bug to the
+ * Pi developers, so the task command here is /bugfix.
+ *
  * /pr [N | PR URL] - Check PR status and reviews. When on the default branch it moves
  * to the open PR branch first (asking to stash uncommitted changes when needed).
  *
