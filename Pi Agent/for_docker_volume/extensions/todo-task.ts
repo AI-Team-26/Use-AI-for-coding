@@ -400,6 +400,12 @@ export default function todoFeatureExtension(pi: ExtensionAPI) {
         const flagMatch = notePart.match(/^--?(show|print|dry)(?=\s|$)\s*(.*)$/)
         const showOnly = flagMatch !== null
         if (flagMatch) notePart = (flagMatch[2] ?? "").trim()
+        // A mistyped flag (e.g. "-shwo") must not silently become a note and start a real task.
+        // A note that really starts with a dash still works when quoted.
+        if (notePart.startsWith("-")) {
+            const token = notePart.split(/\s/)[0]
+            return { number: -1, note: undefined, showOnly: false, error: `❌ Unknown option "${token}". The only flags are -show/-print/-dry, right after the number. For a note starting with a dash, quote it: /feature 10 "-urgent fix"` }
+        }
         if (notePart) {
             // Remove surrounding quotes if present
             if ((notePart.startsWith('"') && notePart.endsWith('"')) || (notePart.startsWith("'") && notePart.endsWith("'"))) {
