@@ -72,6 +72,8 @@
      Follow-up only if arm `multi` fails for execution reasons rather than review quality: `scripts/post_review.sh`
      taking the review JSON on stdin, to remove prompt-following from the equation.
 
+- Feature 104 - Use the GitHub app for reviews. 
+
 - Feature 102 | Menu is hidden when the shall is reopened on an already running agent.
   I'm not sure how (and if) is possible to recognize this event/situation, so a workaround can be reprint the menu when there is this message: "⚠️ Invalid selection".
   This is a workaround because the user has to enter an invalid inout ("0", a number too big or a non-number).
