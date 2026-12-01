@@ -8,6 +8,9 @@
  * /bugfix N [note] — Optionally includes a note with the bug fix start.
  * /bugfix end — Ends the current bug without saving timing (unreliable).
  *
+ * /bug cannot be used for tasks: it is Pi's built-in command that reports a bug to the
+ * Pi developers, so the task command here is /bugfix.
+ *
  * /pr [N | PR URL] - Check PR status and reviews. When on the default branch it moves
  * to the open PR branch first (asking to stash uncommitted changes when needed).
  *
@@ -19,11 +22,18 @@
  *   /feature 10 ignore existing PR   — Start implementing feature 10 with note "ignoring existing PR".
  *   /feature 10 "ignore existing PR" — Start implementing feature 10 with note "ignoring existing PR".
  *   /feature 7.1                     — Start implementing feature 7.1 .
+ *   /feature 10 -show                — Only print the task prompt in the TUI (also -print or -dry, double dash accepted); nothing is started.
+ *                                      The flag counts only as the exact first parameter after the number.
  *   /feature end                     — End the current feature without saving timing data.
+ *
+ *   A note that starts with a dash must be quoted (e.g. /feature 10 "-urgent fix");
+ *   an unquoted leading dash word is rejected as an unknown option.
  *
  *   /bugfix 7                        — Start fixing bug 7 from the TODO backlog.
  *   /bugfix 7 ignore existing PR     — Start fixing bug 7 with note "ignoring existing PR".
  *   /bugfix 7 "my custom note"       — Start fixing bug 7with note "ignoring existing PR"
+ *   /bugfix 7 -show                  — Only print the task prompt in the TUI (also -print or -dry, double dash accepted); nothing is started.
+ *                                      The flag counts only as the exact first parameter after the number.
  *   /bugfix end                      — End the current bug without saving timing data.
  *
  * The extension:
@@ -61,6 +71,7 @@ import {
     type NotifyType,
 } from "./_shared/common.ts"
 import { createPrWatcher, type PrView } from "./todo-task/pr-watcher.ts"
+import { Text } from "@earendil-works/pi-tui"
 
 const EXTENSION = "TODO-TASK"
 const DEBUG = false
@@ -69,6 +80,8 @@ const TODO_FEATURES_DIR = path.join(process.env.HOME ?? "", ".pi", "agent", "tod
 const STATUS_KEY_TASK = "alex-piccione-todo-task-task"
 const STATUS_KEY_PR = "alex-piccione-todo-task-pr"
 const LOCAL_LLAMA_CPP_PROVIDER = "Llama.cpp" // Provider id used for local LLMs served by llama-server (in models.json Pi file)
+const PROMPT_ENTRY_TYPE = "todo-task-prompt" // transcript entry that shows the task prompt without sending it to the LLM
+type PromptEntryData = { title: string; text: string }
 
 let latestCtx: ExtensionContext | null = null
 let currentTask: CurrentTask | null = null
@@ -290,6 +303,47 @@ function appendReportToPr(cwd: string, report: string) {
     }
 }
 
+// Build the message injected to the agent for a feature/bug task. Also used by the
+// -show flag, so the printed prompt and the injected prompt can never diverge.
+function buildTaskPrompt(type: "feature" | "bug", number: number, note: string | undefined): string {
+    const typeData =
+        type === "feature"
+            ? {
+                  init: `Implement feature ${number}.`,
+                  complete: `[FEATURE ${number} COMPLETED]`,
+                  extra: "If the feature is too big or need to work on different areas, split it in multiple tasks and add them to the TODO. ",
+              }
+            : {
+                  init: `Fix bug ${number}.`,
+                  complete: `[BUGFIX ${number} COMPLETED]`,
+              }
+
+    let agentMessage = `${typeData.init}\n\
+If the bug is not present in the TODO backlog or the task is not 100% clear, ask for clarification from the user.\n\
+While you do the code changes, **consider side effects** and required rework or refactoring**. Leave "TODO" comments in the code if needed.\n\
+Test it when possible.\n\
+${typeData.extra ?? ""}\n\
+\n\
+## Simplify, don't pile on code\n\
+- A good fix makes the wrong state impossible, not adds a check that cleans it up later.\n\
+  Ask "can this state exist at all?" before "how do I clean it up?".\n\
+- Before adding a function, call, or flag: can an existing one absorb the job?\n\
+  Two calls always used together are one function. Merge them.\n\
+- Prefer changing what a function does over adding a second function beside it.\n\
+  Updating its callers and doc comment is part of the task, not extra scope.\n\
+- Removing lines is a valid fix. If your change only adds code, stop once and look for a design that removes the problem instead.\n\
+- Write the line delta (+N/−M) in the PR description. If it only grows, say in one sentence why shrinking was not possible.\n\
+- Simplify only the code the task touches. No drive-by refactors.\n\
+\n\
+**IMPORTANT**: after you publish the PR, include "[PR N CREATED]" (replace N with the PR number) in your reply to the user. That precise message is used as a signal by a Pi extension to start watching the PR.\n\
+**IMPORTANT**: after you complete the work, include "${typeData.complete}" in your reply to the user. That precise message is used as a signal by a Pi extension.\n`
+
+    // Optional note: simply append to the instruction message.
+    if (note == "repeat") note = "Do not read, reuse, or modify any existing PR/branch for this task. Create a brand-new branch and PR."
+    if (note) agentMessage = agentMessage + `\n${note}`
+    return agentMessage
+}
+
 // Extension
 // -------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -327,24 +381,37 @@ export default function todoFeatureExtension(pi: ExtensionAPI) {
 
     // Helper to parse command arguments for feature/bug
     // return number as 0 when command it is called with "end" argument
-    function parseCommandArgs(args: string): { number: number; note: string | undefined; error: string | null } {
-        const trimmed = args.trim()
-        if (trimmed === "end") return { number: 0, note: undefined, error: null } // special case handled outside
+    // -show / -print / -dry (single or double dash) count as a flag only when they are the
+    // exact first parameter after the number. An unquoted note starting with a dash is a
+    // usage error (quote it); a dash word later in the note is plain text.
+    function parseCommandArgs(args: string, command: "feature" | "bugfix"): { number: number; note: string | undefined; showOnly: boolean; error: string | null } {
+        const raw = args.trim()
+        if (raw === "end") return { number: 0, note: undefined, showOnly: false, error: null } // special case handled outside
 
         // Try to parse feature/bug number
-        const numberMatch = trimmed.match(/^([0-9]+(?:\.[0-9]+)?)\s*(.*)$/)
+        // The number must stand alone: a flag or note glued to it (e.g. "10-show") is a usage error.
+        const numberMatch = raw.match(/^([0-9]+(?:\.[0-9]+)?)(?:\s+(.*))?$/)
         if (!numberMatch)
-            return { number: -1, note: undefined, error: "❌ Usage: /feature <number> [optional note]  —  e.g. /feature 10 or /feature 10 ignore existing PR" }
+            return { number: -1, note: undefined, showOnly: false, error: `❌ Usage: /${command} <number> [-show] [optional note]  —  e.g. /${command} 10 or /${command} 10 -show ignore existing PR` }
 
         let number: number
         let note: string | undefined
 
         number = parseFloat(numberMatch[1])
         if (isNaN(number) || number <= 0)
-            return { number: -1, note: undefined, error: "❌ Usage: /feature <number> [optional note]  —  e.g. /feature 10 or /feature 10 ignore existing PR" }
+            return { number: -1, note: undefined, showOnly: false, error: `❌ Usage: /${command} <number> [-show] [optional note]  —  e.g. /${command} 10 or /${command} 10 -show ignore existing PR` }
 
         // Group 2 may be absent depending on the regex engine — guard before accessing.
-        const notePart = numberMatch.length > 2 ? (numberMatch[2] ?? "").trim() : ""
+        let notePart = numberMatch.length > 2 ? (numberMatch[2] ?? "").trim() : ""
+        const flagMatch = notePart.match(/^--?(show|print|dry)(?=\s|$)\s*(.*)$/)
+        const showOnly = flagMatch !== null
+        if (flagMatch) notePart = (flagMatch[2] ?? "").trim()
+        // A mistyped flag (e.g. "-shwo") must not silently become a note and start a real task.
+        // A note that really starts with a dash still works when quoted.
+        if (notePart.startsWith("-")) {
+            const token = notePart.split(/\s/)[0]
+            return { number: -1, note: undefined, showOnly: false, error: `❌ Unknown option "${token}". The only flags are -show/-print/-dry, right after the number. For a note starting with a dash, quote it: /${command} 10 "-urgent fix"` }
+        }
         if (notePart) {
             // Remove surrounding quotes if present
             if ((notePart.startsWith('"') && notePart.endsWith('"')) || (notePart.startsWith("'") && notePart.endsWith("'"))) {
@@ -354,7 +421,17 @@ export default function todoFeatureExtension(pi: ExtensionAPI) {
             }
         }
 
-        return { number, note, error: null }
+        return { number, note, showOnly, error: null }
+    }
+
+    // -show: print the prompt in the transcript and change nothing — no git, no files,
+    // no session switch, no running-task state. Kept apart from startTask so no state
+    // write can accidentally run on the print path.
+    function showTaskPrompt(type: "feature" | "bug", number: number, note: string | undefined): void {
+        pi.appendEntry<PromptEntryData>(PROMPT_ENTRY_TYPE, {
+            title: `Prompt for /${type === "feature" ? "feature" : "bugfix"} ${number} (copy it for other tools — not sent to the agent):`,
+            text: buildTaskPrompt(type, number, note),
+        })
     }
 
     // Shared logic for starting a feature/bug activity (used by /feature and /bugfix).
@@ -424,44 +501,7 @@ export default function todoFeatureExtension(pi: ExtensionAPI) {
         startStatusTimer()
 
         // Inject the task to the agent
-
-        const typeData =
-            type === "feature"
-                ? {
-                      init: `Implement feature ${number}.`,
-                      complete: `[FEATURE ${number} COMPLETED]`,
-                      extra: "If the feature is too big or need to work on different areas, split it in multiple tasks and add them to the TODO. ",
-                  }
-                : {
-                      init: `Fix bug ${number}.`,
-                      complete: `[BUGFIX ${number} COMPLETED]`,
-                  }
-
-        // After you publish or update the PR, resolve conflicts with main (if there are any).\n\
-        let agentMessage = `${typeData.init}\n\
-If the bug is not present in the TODO backlog or the task is not 100% clear, ask for clarification from the user.\n\
-While you do the code changes, **consider side effects** and required rework or refactoring**. Leave "TODO" comments in the code if needed.\n\
-Test it when possible.\n\
-${typeData.extra ?? ""}\n\
-\n\
-## Simplify, don't pile on code\n\
-- A good fix makes the wrong state impossible, not adds a check that cleans it up later.\n\
-  Ask "can this state exist at all?" before "how do I clean it up?".\n\
-- Before adding a function, call, or flag: can an existing one absorb the job?\n\
-  Two calls always used together are one function. Merge them.\n\
-- Prefer changing what a function does over adding a second function beside it.\n\
-  Updating its callers and doc comment is part of the task, not extra scope.\n\
-- Removing lines is a valid fix. If your change only adds code, stop once and look for a design that removes the problem instead.\n\
-- Write the line delta (+N/−M) in the PR description. If it only grows, say in one sentence why shrinking was not possible.\n\
-- Simplify only the code the task touches. No drive-by refactors.\n\
-\n\
-**IMPORTANT**: after you publish the PR, include "[PR N CREATED]" (replace N with the PR number) in your reply to the user. That precise message is used as a signal by a Pi extension to start watching the PR.\n\
-**IMPORTANT**: after you complete the work, include "${typeData.complete}" in your reply to the user. That precise message is used as a signal by a Pi extension.\n`
-
-        // Optional note: simply append to the instruction message.
-        if (note == "repeat") note = "Do not read, reuse, or modify any existing PR/branch for this task. Create a brand-new branch and PR."
-
-        if (note) agentMessage = agentMessage + `\n${note}`
+        const agentMessage = buildTaskPrompt(type, number, note)
 
         // Start a fresh session so the agent begins the task on clean state, State (todo-task, timers, START file) survives the switch.
         //const abortStart = (freshCtx: ExtensionContext | null): void => {
@@ -509,12 +549,22 @@ ${typeData.extra ?? ""}\n\
 
 // ### Register commands -------------------------------------------------------------------------------------
 
+    // Show the prompt printed by -show as plain text in the transcript (never sent to the LLM).
+    pi.registerEntryRenderer<PromptEntryData>(PROMPT_ENTRY_TYPE, (entry, _options, theme) => {
+        if (!entry.data) return undefined
+        return new Text(`${theme.fg("dim", entry.data.title)}\n${entry.data.text}`)
+    })
+
     pi.registerCommand("feature", {
-        description: "Implement a feature from the TODO backlog. Usage: /feature <number> [note] or /feature end",
+        description: "Implement a feature from the TODO backlog. Usage: /feature <number> [-show|-print|-dry] [note] or /feature end",
         handler: async (args, ctx) => {
-            const { number, note, error } = parseCommandArgs(args)
+            const { number, note, showOnly, error } = parseCommandArgs(args, "feature")
             if (error) {
                 ctx.ui.notify(error, "error")
+                return
+            }
+            if (showOnly) {
+                showTaskPrompt("feature", number, note)
                 return
             }
             await startTask(ctx, "feature", number, note)
@@ -523,11 +573,15 @@ ${typeData.extra ?? ""}\n\
 
     // "/bug" is a built-in Pi interactive command, cannot be used.
     pi.registerCommand("bugfix", {
-        description: "Implement the fix for a bug from the TODO backlog. Usage: /bugfix <number> [note] or /bugfix end",
+        description: "Implement the fix for a bug from the TODO backlog. Usage: /bugfix <number> [-show|-print|-dry] [note] or /bugfix end",
         handler: async (args, ctx) => {
-            const { number, note, error } = parseCommandArgs(args)
+            const { number, note, showOnly, error } = parseCommandArgs(args, "bugfix")
             if (error) {
                 ctx.ui.notify(error, "error")
+                return
+            }
+            if (showOnly) {
+                showTaskPrompt("bug", number, note)
                 return
             }
             await startTask(ctx, "bug", number, note)
