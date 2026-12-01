@@ -18,15 +18,26 @@
 
 - Feature 78 | Pi Agent: `/feature` fails when local edits block `git checkout main`.
   `pullLatestMain()` (`_shared/common.ts`) runs `git checkout main && git pull --rebase --autostash`.
-  The checkout aborts with "Your local changes to the following files would be overwritten by checkout"
-  (seen with `OpenCode/plugins/tsconfig.json`); `--autostash` only covers the pull, not the checkout.
-  Fix: when the checkout fails for that reason, ask with `ctx.ui.select` — three options, Cancel is the default:
-  - Stash: `git stash push`, retry checkout+pull, then notify "Local changes saved in git stash. Get them back with git stash pop."
+  The checkout aborts when local changes would be overwritten (seen with `OpenCode/plugins/tsconfig.json`);
+  `--autostash` only covers the pull, not the checkout.
+  Fix: when the checkout fails and `git status --porcelain` is not empty (the same check `switchToPrBranch()`
+  uses), ask once with `ctx.ui.select`. Do not match git's error text: the wording differs for tracked vs
+  untracked files and is translated in non-English locales. Options, Cancel listed first:
+  - Stash: `git stash push -u -m "pi auto-stash before branch switch"` (`-u` also takes untracked files,
+    which plain `stash push` leaves in the way), retry checkout+pull, then notify
+    "Local changes saved in git stash. Get them back with git stash pop."
     Leave the stash alone; do not pop it on another branch (that would recreate the conflict).
-  - Discard: confirm first ("Really throw away local changes?"), then restore the files and retry.
-  - Cancel (or dialog unavailable): return false, same as today.
-  Other git errors keep the current notify path. `pullLatestMain` becomes async; its only caller
-  (`todo-task.ts`) is already async.
+  - Discard: confirm first ("Really throw away local changes?"), then remove only the files git named in the
+    checkout error: `git restore -- <paths>` for tracked ones, delete the untracked ones (`restore` cannot).
+    Run the checkout with `LC_ALL=C` so that file list is stable to parse. Then retry.
+  - Cancel: keep the `❌ Git update failed: <detail>` notify and return false. A dismissed dialog
+    (`undefined`, ESC) counts as Cancel; when `ctx.hasUI` is false, take Cancel without asking.
+  Ask the dialog once: if the retry still fails, report the git error (for Stash, say the work is safe in
+  the stash) instead of prompting again. Other git errors keep the current notify path.
+  One dirty-tree flow: extract this ask/stash/discard logic as a helper in `_shared/common.ts` and make
+  `switchToPrBranch()` (`todo-task.ts`) use it too, replacing its confirm dialog — one wording, one set of
+  git flags, one place to fix. `pullLatestMain` becomes async; its only caller (`startTask` in
+  `todo-task.ts`) is already async.
 
 - Feature 80 | pr-review.ts: A/B switch between single-comment and multi-comment reviews (`PR_REVIEW_MODE`)
 
