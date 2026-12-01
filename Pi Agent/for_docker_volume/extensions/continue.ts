@@ -23,12 +23,17 @@ export default function continueExtension(pi: ExtensionAPI) {
             let branch: string
             try {
                 branch = execSync("git branch --show-current", { cwd, encoding: "utf-8", stdio: "pipe" }).trim()
-            } catch {
-                ctx.ui.notify("❌ /continue: not a Git repository", "error")
+            } catch (err) {
+                const e = err as { stderr?: string; message: string }
+                // Show git's own error (up to 3 lines): the failure is not always "not a repo",
+                // e.g. "detected dubious ownership" in Docker volumes.
+                const detail = ((e.stderr ?? "").trim() || e.message).split("\n").slice(0, 3).join("\n")
+                ctx.ui.notify(`❌ /continue: git branch check failed: ${detail}`, "error")
                 return
             }
             // An empty branch name means detached HEAD: treat it like a work branch.
-            pi.sendUserMessage(branch === "main" ? ON_MAIN_PROMPT : ON_BRANCH_PROMPT)
+            // "steer" queues the prompt when the agent is mid-turn instead of erroring.
+            pi.sendUserMessage(branch === "main" ? ON_MAIN_PROMPT : ON_BRANCH_PROMPT, { deliverAs: "steer" })
         },
     })
 }
