@@ -96,7 +96,8 @@ choose_from_menu() {
             print_menu "${items[@]}"
             continue
         fi
-        if [[ "$MENU_REPLY" =~ ^[0-9]+$ ]] && (( 10#$MENU_REPLY >= 1 && 10#$MENU_REPLY <= ${#items[@]} )); then
+        # One to six digits: a longer number overflows the bash arithmetic below and can wrap to a valid index.
+        if [[ "$MENU_REPLY" =~ ^[0-9]{1,6}$ ]] && (( 10#$MENU_REPLY >= 1 && 10#$MENU_REPLY <= ${#items[@]} )); then
             MENU_CHOICE=${items[10#$MENU_REPLY - 1]}
             return 0
         fi
