@@ -16,11 +16,12 @@
     change behaviour — delete the file separately or leave it untouched.
   - b) PR workflow. Move `resolveOpenPr` and `switchToPrBranch` from `todo-task.ts` into `_shared/pr-workflow.ts`,
     passing the notify callback and the extension name (for the `console.error` prefix) as parameters,
-    the same way `PrWatcherDeps` does (the deleted wrapper's parse-error callback uses both). `PrView` stays in `todo-task/pr-watcher.ts`, its only consumer;
-    drop the unused `PrView` import in `todo-task.ts`. Delete the two local `viewPr` wrappers (`todo-task.ts`,
-    `todo-task/pr-watcher.ts`): call the base `viewPr` in `_shared/github.ts` directly, keeping each caller's
-    error callback and field set. The `[PR N CREATED]` handler that stays in `todo-task.ts` also calls the
-    deleted wrapper; it keeps a local one-line wrapper over the base.
+    the same way `PrWatcherDeps` does. `PrView` stays in `todo-task/pr-watcher.ts`, its only consumer; drop the
+    unused `PrView` import in `todo-task.ts`. Replace the two local `viewPr` wrappers (`todo-task.ts`,
+    `todo-task/pr-watcher.ts`) with one exported helper in `_shared/pr-workflow.ts`:
+    `viewPr(cwd, ref, fields, { notify, extension })`, keeping the parse-error message and prefix once, fields
+    defaulting to today's `"number,state,title,headRefName,url"`. All three call sites use it: `resolveOpenPr`,
+    the `[PR N CREATED]` handler in `todo-task.ts`, and the watcher poll.
   The sender fallback that remains in `todo-task.ts` (`MessageSender`, `messageSender`, `activePi`, ~25 lines)
   stays there: it reads and resets state that lives in that file on session replacement, so it cannot move
   without redesigning that state.
