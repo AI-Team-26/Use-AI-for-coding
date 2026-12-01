@@ -20,24 +20,28 @@
   `pullLatestMain()` (`_shared/common.ts`) runs `git checkout main && git pull --rebase --autostash`.
   The checkout aborts when local changes would be overwritten (seen with `OpenCode/plugins/tsconfig.json`);
   `--autostash` only covers the pull, not the checkout.
-  Fix: when the checkout fails and `git status --porcelain` is not empty (the same check `switchToPrBranch()`
-  uses), ask once with `ctx.ui.select`. Do not match git's error text: the wording differs for tracked vs
-  untracked files and is translated in non-English locales. Options, Cancel listed first:
-  - Stash: `git stash push -u -m "pi auto-stash before branch switch"` (`-u` also takes untracked files,
-    which plain `stash push` leaves in the way), retry checkout+pull, then notify
-    "Local changes saved in git stash. Get them back with git stash pop."
+  Fix: run the checkout and the pull as separate steps; the recovery dialog belongs to the checkout step
+  only (a failed `pull --rebase` also leaves a dirty tree and must keep the plain notify path).
+  When the checkout fails and `git status --porcelain` is not empty (the same check `switchToPrBranch()`
+  uses), ask once with `ctx.ui.select`. Do not match git's error text: it differs for tracked vs untracked
+  files and is translated in non-English locales. The conflicting paths come from data, not stderr:
+  `git status --porcelain` intersected with `git diff --name-only HEAD main`; the `??` prefix marks the
+  untracked ones. Options, Cancel listed first:
+  - Stash: `git stash push -u -m "pi auto-stash from <branch>"` (`-u` also takes untracked files, which
+    plain `stash push` leaves in the way; `<branch>` = `git branch --show-current`), retry checkout+pull,
+    then notify "Local changes saved in git stash. Run git stash pop when back on <branch>."
     Leave the stash alone; do not pop it on another branch (that would recreate the conflict).
-  - Discard: confirm first ("Really throw away local changes?"), then remove only the files git named in the
-    checkout error: `git restore -- <paths>` for tracked ones, delete the untracked ones (`restore` cannot).
-    Run the checkout with `LC_ALL=C` so that file list is stable to parse. Then retry.
+  - Discard: confirm first, listing the conflicting paths ("Really throw away these local changes? <paths>"),
+    then `git restore -- <paths>` for tracked ones and delete the untracked ones (`restore` cannot). Retry.
   - Cancel: keep the `❌ Git update failed: <detail>` notify and return false. A dismissed dialog
     (`undefined`, ESC) counts as Cancel; when `ctx.hasUI` is false, take Cancel without asking.
   Ask the dialog once: if the retry still fails, report the git error (for Stash, say the work is safe in
   the stash) instead of prompting again. Other git errors keep the current notify path.
   One dirty-tree flow: extract this ask/stash/discard logic as a helper in `_shared/common.ts` and make
-  `switchToPrBranch()` (`todo-task.ts`) use it too, replacing its confirm dialog — one wording, one set of
-  git flags, one place to fix. `pullLatestMain` becomes async; its only caller (`startTask` in
-  `todo-task.ts`) is already async.
+  `switchToPrBranch()` (`todo-task.ts`) use it too, replacing its confirm dialog. The helper takes an
+  optional conflicting-path list; Discard is offered only when the list is present, so `/pr` (which asks
+  before switching, with no checkout error) keeps Stash/Cancel. `pullLatestMain` becomes async; its only
+  caller (`startTask` in `todo-task.ts`) is already async.
 
 - Feature 80 | pr-review.ts: A/B switch between single-comment and multi-comment reviews (`PR_REVIEW_MODE`)
 
