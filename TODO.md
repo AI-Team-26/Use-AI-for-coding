@@ -12,6 +12,8 @@
     `PROMPT_ENTRY_TYPE`, `PromptEntryData`, the `registerEntryRenderer` callback and the `appendEntry` print path
     are duplicated in both files (only the type string and title differ)
     → a small `_shared/prompt-entry.ts` taking the entry type at registration; title and text are passed at each append.
+    `pr-review.v1.ts` (`/review-v1`) is out of scope: its parser predates the flag rules, so migrating it would
+    change behaviour — delete the file separately or leave it untouched.
   - b) PR workflow. Move `resolveOpenPr` and `switchToPrBranch` from `todo-task.ts` into `_shared/pr-workflow.ts`,
     passing the notify callback and the extension name (for the `console.error` prefix) as parameters,
     the same way `PrWatcherDeps` does (the deleted wrapper's parse-error callback uses both). `PrView` stays in `todo-task/pr-watcher.ts`, its only consumer;
