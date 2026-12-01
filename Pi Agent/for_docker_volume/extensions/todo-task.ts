@@ -19,14 +19,14 @@
  *   /feature 10 ignore existing PR   — Start implementing feature 10 with note "ignoring existing PR".
  *   /feature 10 "ignore existing PR" — Start implementing feature 10 with note "ignoring existing PR".
  *   /feature 7.1                     — Start implementing feature 7.1 .
- *   /feature 10 -show                — Only print the task prompt in the TUI (also -print or -dry); nothing is started.
+ *   /feature 10 -show                — Only print the task prompt in the TUI (also -print or -dry, double dash accepted); nothing is started.
  *                                      The flag counts only as the exact first parameter after the number.
  *   /feature end                     — End the current feature without saving timing data.
  *
  *   /bugfix 7                        — Start fixing bug 7 from the TODO backlog.
  *   /bugfix 7 ignore existing PR     — Start fixing bug 7 with note "ignoring existing PR".
  *   /bugfix 7 "my custom note"       — Start fixing bug 7with note "ignoring existing PR"
- *   /bugfix 7 -show                  — Only print the task prompt in the TUI (also -print or -dry); nothing is started.
+ *   /bugfix 7 -show                  — Only print the task prompt in the TUI (also -print or -dry, double dash accepted); nothing is started.
  *                                      The flag counts only as the exact first parameter after the number.
  *   /bugfix end                      — End the current bug without saving timing data.
  *
@@ -75,6 +75,7 @@ const STATUS_KEY_TASK = "alex-piccione-todo-task-task"
 const STATUS_KEY_PR = "alex-piccione-todo-task-pr"
 const LOCAL_LLAMA_CPP_PROVIDER = "Llama.cpp" // Provider id used for local LLMs served by llama-server (in models.json Pi file)
 const PROMPT_ENTRY_TYPE = "todo-task-prompt" // transcript entry that shows the task prompt without sending it to the LLM
+type PromptEntryData = { title: string; text: string }
 
 let latestCtx: ExtensionContext | null = null
 let currentTask: CurrentTask | null = null
@@ -374,8 +375,9 @@ export default function todoFeatureExtension(pi: ExtensionAPI) {
 
     // Helper to parse command arguments for feature/bug
     // return number as 0 when command it is called with "end" argument
-    // -show / -print / -dry count as a flag only when they are the exact first parameter
-    // after the number. Anywhere else (including inside the note) they are plain note text.
+    // -show / -print / -dry (single or double dash) count as a flag only when they are the
+    // exact first parameter after the number. Anywhere else (including inside the note)
+    // they are plain note text.
     function parseCommandArgs(args: string): { number: number; note: string | undefined; showOnly: boolean; error: string | null } {
         const raw = args.trim()
         if (raw === "end") return { number: 0, note: undefined, showOnly: false, error: null } // special case handled outside
@@ -394,7 +396,7 @@ export default function todoFeatureExtension(pi: ExtensionAPI) {
 
         // Group 2 may be absent depending on the regex engine — guard before accessing.
         let notePart = numberMatch.length > 2 ? (numberMatch[2] ?? "").trim() : ""
-        const flagMatch = notePart.match(/^-(show|print|dry)(?=\s|$)\s*(.*)$/)
+        const flagMatch = notePart.match(/^--?(show|print|dry)(?=\s|$)\s*(.*)$/)
         const showOnly = flagMatch !== null
         if (flagMatch) notePart = (flagMatch[2] ?? "").trim()
         if (notePart) {
@@ -409,18 +411,18 @@ export default function todoFeatureExtension(pi: ExtensionAPI) {
         return { number, note, showOnly, error: null }
     }
 
-    // Shared logic for starting a feature/bug activity (used by /feature and /bugfix).
-    async function startTask(ctx: ExtensionCommandContext, type: "feature" | "bug", number: number, note: string | undefined, showOnly: boolean): Promise<void> {
-        // -show: print the prompt in the transcript and change nothing — no git, no files,
-        // no session switch, no running-task state. Must stay before any state write below.
-        if (showOnly) {
-            pi.appendEntry(PROMPT_ENTRY_TYPE, {
-                title: `Prompt for /${type === "feature" ? "feature" : "bugfix"} ${number} (copy it for other tools — not sent to the agent):`,
-                text: buildTaskPrompt(type, number, note),
-            })
-            return
-        }
+    // -show: print the prompt in the transcript and change nothing — no git, no files,
+    // no session switch, no running-task state. Kept apart from startTask so no state
+    // write can accidentally run on the print path.
+    function showTaskPrompt(type: "feature" | "bug", number: number, note: string | undefined): void {
+        pi.appendEntry<PromptEntryData>(PROMPT_ENTRY_TYPE, {
+            title: `Prompt for /${type === "feature" ? "feature" : "bugfix"} ${number} (copy it for other tools — not sent to the agent):`,
+            text: buildTaskPrompt(type, number, note),
+        })
+    }
 
+    // Shared logic for starting a feature/bug activity (used by /feature and /bugfix).
+    async function startTask(ctx: ExtensionCommandContext, type: "feature" | "bug", number: number, note: string | undefined): Promise<void> {
         latestCtx = ctx // handler-delivered ctx is fresh
         const projectRoot = ctx.cwd ?? process.cwd()
         taskProjectRoot = projectRoot
@@ -535,9 +537,9 @@ export default function todoFeatureExtension(pi: ExtensionAPI) {
 // ### Register commands -------------------------------------------------------------------------------------
 
     // Show the prompt printed by -show as plain text in the transcript (never sent to the LLM).
-    pi.registerEntryRenderer(PROMPT_ENTRY_TYPE, (entry, _options, theme) => {
-        const data = entry.data as { title: string; text: string }
-        return new Text(`${theme.fg("dim", data.title)}\n${data.text}`)
+    pi.registerEntryRenderer<PromptEntryData>(PROMPT_ENTRY_TYPE, (entry, _options, theme) => {
+        if (!entry.data) return undefined
+        return new Text(`${theme.fg("dim", entry.data.title)}\n${entry.data.text}`)
     })
 
     pi.registerCommand("feature", {
@@ -548,7 +550,11 @@ export default function todoFeatureExtension(pi: ExtensionAPI) {
                 ctx.ui.notify(error, "error")
                 return
             }
-            await startTask(ctx, "feature", number, note, showOnly)
+            if (showOnly) {
+                showTaskPrompt("feature", number, note)
+                return
+            }
+            await startTask(ctx, "feature", number, note)
         },
     })
 
@@ -561,7 +567,11 @@ export default function todoFeatureExtension(pi: ExtensionAPI) {
                 ctx.ui.notify(error, "error")
                 return
             }
-            await startTask(ctx, "bug", number, note, showOnly)
+            if (showOnly) {
+                showTaskPrompt("bug", number, note)
+                return
+            }
+            await startTask(ctx, "bug", number, note)
         },
     })
 
