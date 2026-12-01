@@ -18,50 +18,19 @@
 
 - Feature 78 | Pi Agent: `/feature` fails when local edits block `git checkout main`.
   `pullLatestMain()` (`_shared/common.ts`) runs `git checkout main && git pull --rebase --autostash`.
-  The checkout aborts when local changes would be overwritten (seen with `OpenCode/plugins/tsconfig.json`);
-  `--autostash` only covers the pull, not the checkout.
-  Fix: run the checkout and the pull as separate steps; the recovery dialog belongs to the checkout step
-  only (a failed `pull --rebase` also leaves a dirty tree and must keep the plain notify path).
-  Read the tree once with `git status --porcelain -z -uall --no-renames` (the same dirtiness check
-  `switchToPrBranch()` uses). When the checkout fails and that read is not empty, ask once with
-  `ctx.ui.select`. Do not match git's error text: it differs for tracked vs untracked files and is
-  translated in non-English locales. The conflicting paths come from data, not stderr: keep each
-  record as an `(XY, path)` pair (strip the leading `XY ` field, keep the letters — Discard needs
-  them) and intersect the paths with `git diff --name-only -z --no-renames HEAD main`, split on NUL.
-  `--no-renames` keeps every record a single `XY PATH` field (rename/copy records would carry two
-  paths); the old path still appears as a plain delete, so the blocker stays in the intersection.
-  `-z` matters: plain porcelain quotes paths with spaces (this repo has `Pi Agent/...`) while diff
-  prints them raw, so a line-wise intersection misses them. `-uall` matters too: the default
-  collapses a fully untracked directory into one `?? dir/` entry that never matches the file paths
-  on the diff side. The `??` pairs are the untracked ones. If the intersection is empty, do not offer
-  Discard (nothing to discard; the retry would fail anyway).
-  Options array: `["Cancel", "Stash", "Discard"]`, or `["Cancel", "Stash"]` when no path list is passed
-  (`select` has no default index, so Cancel must be first in the array):
-  - Stash: `git stash push -u -m "pi auto-stash from <branch>"` (`-u` also takes untracked files,
-    which plain `stash push` leaves in the way; `<branch>` = `git branch --show-current`).
-    Leave the stash alone; do not pop it on another branch (that would recreate the conflict).
-    Each caller prints its own success line; `/feature` says "Local changes saved in git stash.
-    Run git stash pop when back on <branch>."
-  - Discard: confirm first with the caller's confirm body, listing the conflicting paths
-    ("Really throw away these local changes? <paths>"), then
-    `git restore --source=HEAD --staged --worktree -- <paths>` for tracked ones (plain `restore` leaves
-    staged changes in place and the retry fails) and `git clean -f -- <paths>` for the untracked ones,
-    scoped to the same list.
-  - Cancel: the caller notifies its own wording and returns false. A dismissed dialog (`undefined`, ESC)
-    counts as Cancel; when `ctx.hasUI` is false or the ctx is null, take Cancel without asking.
-  Ask the dialog once: if the retry still fails, report the git error (for Stash, say the work is safe in
-  the stash) instead of prompting again. Other git errors keep the current notify path.
-  One dirty-tree flow: extract this ask/stash/discard logic as a helper in `_shared/common.ts` and make
-  `switchToPrBranch()` (`todo-task.ts`) use it too, replacing its confirm dialog. The helper only clears
-  the tree and returns the outcome (`"stashed" | "discarded" | "cancelled" | "no-ui"`); it does not
-  notify — each caller prints its own wording for every outcome (`/feature` on failure:
-  `❌ Git update failed: <detail>`; `/pr`: "Aborted — nothing was stashed." on Cancel,
-  "Commit or stash your changes first, then run /pr again." on no-UI) and does its own follow-up
-  (`pullLatestMain`: retry checkout+pull; `switchToPrBranch`: the existing `gh pr checkout`).
-  The helper takes the question text, the Discard confirm body, and an optional conflicting-path list
-  from the caller; Discard is offered only when the list is present and non-empty, so `/pr` (which asks
-  before switching, with no checkout error) keeps Stash/Cancel. `pullLatestMain` becomes async; its only
-  caller (`startTask` in `todo-task.ts`) is already async.
+  `--autostash` covers the pull, not the checkout: tracked or untracked local changes abort the
+  checkout and the task stops.
+  Fix: run checkout and pull as separate steps. If the checkout fails and `git status --porcelain`
+  is not empty, ask once with `ctx.ui.select` (do not match git's error text — it is translated):
+  - Stash: `git stash push -u` (`-u` so untracked blockers are taken too), retry checkout+pull,
+    continue. Notify that the work is in the stash: pop it when back on the original branch.
+  - Discard: confirm first, then throw away only the blocking changes (tracked and untracked,
+    staged included), retry checkout+pull, continue.
+  - Cancel (also ESC, dismissed dialog, or no UI): do nothing, keep the `❌ Git update failed`
+    notify, return false.
+  If the retry still fails, report the git error instead of asking again. Other git errors keep
+  the current notify path. `pullLatestMain` becomes async; its only caller (`startTask` in
+  `todo-task.ts`) is already async.
 
 - Feature 80 | pr-review.ts: A/B switch between single-comment and multi-comment reviews (`PR_REVIEW_MODE`)
 
