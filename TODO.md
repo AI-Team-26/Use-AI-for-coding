@@ -75,8 +75,6 @@
 
 ### Pi Agent
 
-- Feature 103 - Pi agent /review command should have the same -show/-print-dry of /feature command, to just print out the prompt
-
 - Feature 26 [SUSPENDED] | Pi agent: https://pi.dev/packages/pi-voice-stt tp add voice commands to Pi
 
 - Feature 27.1 [SUSPENDED]: investigate a new pi extension to replace this built-in footer:
