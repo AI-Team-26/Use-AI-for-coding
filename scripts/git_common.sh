@@ -94,6 +94,8 @@ set_github_auth_for_repo_or_agent() {
 
 set_default_github_token() {
     #echo "set_default_github_token"
+    # The sed is just trim_end: a PAT pasted with trailing spaces would otherwise be
+    # exported as-is and make gh fail auth with no visible cause.
     local pat=$(grep "^${GITHUB_AGENT_ACCOUNT}:" "$github_pat_file" | cut -d':' -f2 | sed 's|[[:space:]]*$||' || true)
     if [ -z "$pat" ]; then
         echo -e "❌ ${RED}Failed to get PAT from file '${github_pat_file}' for '${GITHUB_AGENT_ACCOUNT}' ${NC}"
