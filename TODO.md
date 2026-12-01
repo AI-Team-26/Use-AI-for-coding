@@ -2,19 +2,18 @@
 
 ## Backlog
 
-- Feature 74 | todo-task: extract `_shared/session-sender.ts` (from PR #129 review)
-  `todo-task.ts` still contains session-sender machinery and duplicate argument parsing:
-  - session-sender machinery: `MessageSender`, `messageQueue`, `flushMessageQueue`, `safeSendUserMessage`,
-    `safeSendMessage`, `hasValidSender` / `ownSessionReplacement` / `resetSender` (~100 lines)
-    → `_shared/session-sender.ts` (generic "survive newSession/fork" plumbing; Bugs 43/44/48/50 fix it).
-  - `parseCommandArgs` (`todo-task.ts`) and `parseReviewArgs` (`pr-review.ts`) are the same ~25 lines.
-  - prompt-entry renderer: `PROMPT_ENTRY_TYPE`, `PromptEntryData`, the `registerEntryRenderer` callback and the
-    `appendEntry` print path are duplicated in `todo-task.ts` and `pr-review.ts` (only the type string and title differ)
+- Feature 74 | todo-task / pr-review: extract shared helpers into `_shared/` (from PR #129 review)
+  Two independent subtasks, each a mechanical PR with zero behaviour change. Keep the modules under `_shared/`
+  (deployed by `containers_setup.sh`), never in the extensions root where Pi loads them.
+  - a) Shared argument parser + prompt entry. `parseCommandArgs` (`todo-task.ts`) and `parseReviewArgs`
+    (`pr-review.ts`) share the same flag/quote/dash rules; a common helper must parametrize the differences
+    (float vs integer number, the `"end"` special case, the usage/error strings).
+    `PROMPT_ENTRY_TYPE`, `PromptEntryData`, the `registerEntryRenderer` callback and the `appendEntry` print path
+    are duplicated in both files (only the type string and title differ)
     → a small `_shared/prompt-entry.ts` taking the entry type and title as parameters.
-  Keep this a mechanical PR with zero behaviour change.
-  Keep the modules under `_shared/` (deployed by `containers_setup.sh`), never in the extensions root where Pi loads them.
-  - Extract the remaining PR workflow (`resolveOpenPr`, `switchToPrBranch`, and `PrView`); consider a PR-specific utility module.
-  - Remove the forward reference from the poller to `viewPr` if Feature 75 has not already done so.
+  - b) PR workflow. Extract `resolveOpenPr`, `switchToPrBranch` and the `PrView` type from `todo-task.ts` into a
+    PR-specific module, and unify the three `viewPr` wrappers (`todo-task.ts`, `todo-task/pr-watcher.ts`,
+    `_shared/github.ts`) into one.
 
 - Feature 78 | Pi Agent: /feature  command returns this error:
   Error: ❌ Git update failed: error: Your local changes to the following files would be overwritten by checkout:
