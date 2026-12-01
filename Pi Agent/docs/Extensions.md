@@ -62,4 +62,5 @@ pnpm add -D @earendil-works/pi-coding-agent@<specific-version> typescript
   Usage:
   -  `/review <pr-number>` — review PR N with no additional note.
   -  `/review <pr-number> <note>` — review PR N with an optional note (supports double/single quotes).
+  -  `/review <pr-number> -show [note]` — only prints the review prompt in the transcript, starts nothing (also `-print`/`-dry`, double dash accepted). The flag counts only as the exact first parameter after the number. A note that starts with a dash must be quoted.
   Cleans the session and injects a prompt asking the agent to leave a PR review comment signed with its name.

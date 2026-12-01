@@ -8,6 +8,9 @@
     `safeSendMessage`, `hasValidSender` / `ownSessionReplacement` / `resetSender` (~100 lines)
     → `_shared/session-sender.ts` (generic "survive newSession/fork" plumbing; Bugs 43/44/48/50 fix it).
   - `parseCommandArgs` (`todo-task.ts`) and `parseReviewArgs` (`pr-review.ts`) are the same ~25 lines.
+  - prompt-entry renderer: `PROMPT_ENTRY_TYPE`, `PromptEntryData`, the `registerEntryRenderer` callback and the
+    `appendEntry` print path are duplicated in `todo-task.ts` and `pr-review.ts` (only the type string and title differ)
+    → a small `_shared/prompt-entry.ts` taking the entry type and title as parameters.
   Keep this a mechanical PR with zero behaviour change.
   Keep the modules under `_shared/` (deployed by `containers_setup.sh`), never in the extensions root where Pi loads them.
   - Extract the remaining PR workflow (`resolveOpenPr`, `switchToPrBranch`, and `PrView`); consider a PR-specific utility module.
@@ -74,8 +77,6 @@
   This is a workaround because the user has to enter an invalid inout ("0", a number too big or a non-number).
 
 ### Pi Agent
-
-- Feature 103 - Pi agent /review command should have the same -show/-print-dry of /feature command, to just print out the prompt
 
 - Feature 26 [SUSPENDED] | Pi agent: https://pi.dev/packages/pi-voice-stt tp add voice commands to Pi
 
@@ -171,6 +172,7 @@
   Don't remove this feature from TODO in the PR.
 
 ## DONE (latest tasks completed)
+- Feature 103 [feat/103_review_show_prompt]: `/review N -show` (also `-print`/`-dry`) prints the review prompt in the transcript and starts nothing; the prompt text lives in one `buildReviewPrompt()` so printed and injected prompts cannot diverge
 - Feature 63 [feat/63_default_token_non_git]: `select_project` sets the agent account PAT as default GITHUB_TOKEN at menu start, so gh works in non-GIT folders too; selecting a repo still switches to its owner PAT
 - Feature 101 [feat/101_show_task_prompt]: `/feature N -show` (also `-print`/`-dry`, same for `/bugfix`) prints the task prompt in the TUI without starting anything; the prompt text lives in one `buildTaskPrompt()` used by both paths
 - Feature 41 [feat/41_continue_command]: new Pi extension `/continue` — sends a status-check prompt to the current session, chosen by the current Git branch (work branch vs main)
