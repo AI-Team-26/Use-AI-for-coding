@@ -73,14 +73,6 @@
      Follow-up only if arm `multi` fails for execution reasons rather than review quality: `scripts/post_review.sh`
      taking the review JSON on stdin, to remove prompt-following from the equation.
 
-- Feature 101 - add an option to the /feature and /bug (and /bugfix) /comamnds to only print the prompt.
-  Example: 
-    /feature 10 -show  (or -primnt or -dry)
-    It print in hte TUI the prompt: "If the bug is not present in the TODO backlog or the task is not 100% clear, ask for clarification from the user.\n\
-While you do the code changes, **consider side effects** and required rework or refactoring**. Leave "TODO" comments in the code if needed.\n\
-Test it when possible.\n\ [cut]"
-    This is usefull to generate the prompt for harnesses that doesn't have the command or for external tools, maybe web Agents.
-
 - Feature 102 | Menu is hidden when the shall is reopened on an already running agent.
   I'm not sure how (and if) is possible to recognize this event/situation, so a workaround can be reprint the menu when there is this message: "⚠️ Invalid selection".
   This is a workaround because the user has to enter an invalid inout ("0", a number too big or a non-number).
@@ -181,6 +173,7 @@ Test it when possible.\n\ [cut]"
   Don't remove this feature from TODO in the PR.
 
 ## DONE (latest tasks completed)
+- Feature 101 [feat/101_show_task_prompt]: `/feature N -show` (also `-print`/`-dry`, same for `/bugfix`) prints the task prompt in the TUI without starting anything; the prompt text lives in one `buildTaskPrompt()` used by both paths
 - Feature 41 [feat/41_continue_command]: new Pi extension `/continue` — sends a status-check prompt to the current session, chosen by the current Git branch (work branch vs main)
 - Feature 100 [feat/100_shared_menu_helper]: `choose_from_menu` in `scripts/start_common.sh` reads the menu choice once for `select_project`, `select_org_repo` and `delete_proj` (ESC, EOF, empty line and range check in one place)
 - Feature 99 [feat/99_clone_org_repo_select]: "Clone a repository" lists the `$GITHUB_ORG` repos not yet in /projects (first item: "Add it manually" = old URL input); `GITHUB_ORG` is now exported into `/scripts/.env` by both containers_setup.sh
