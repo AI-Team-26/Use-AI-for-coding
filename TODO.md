@@ -7,7 +7,8 @@
   (deployed by `containers_setup.sh`), never in the extensions root where Pi loads them.
   - a) Shared argument parser + prompt entry. `parseCommandArgs` (`todo-task.ts`) and `parseReviewArgs`
     (`pr-review.ts`) share the same flag/quote/dash rules; a common helper must parametrize the differences
-    (float vs integer number, the `"end"` special case, the error sentinel `-1` vs `0`, the usage/error strings).
+    (float vs integer number, the `"end"` special case, the usage/error strings). Both callers return on `error`
+    before reading the number, so the error-path number (today `-1` vs `0`) can become one value, not a parameter.
     `PROMPT_ENTRY_TYPE`, `PromptEntryData`, the `registerEntryRenderer` callback and the `appendEntry` print path
     are duplicated in both files (only the type string and title differ)
     → a small `_shared/prompt-entry.ts` taking the entry type at registration; title and text are passed at each append.
