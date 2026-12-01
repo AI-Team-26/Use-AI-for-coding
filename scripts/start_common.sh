@@ -115,6 +115,14 @@ select_project() {
         mkdir "$project_folder"
     fi
 
+    # gh needs a token for any GitHub operation (e.g. reviewing a PR), even outside a
+    # git repo where no owner PAT can be derived. Use a token already present, or
+    # default to the agent account PAT; selecting a repository switches to its owner's PAT.
+    if [[ -z "${GITHUB_TOKEN:-}" ]]; then
+        set_default_github_token \
+            || echo -e "${YELLOW}${WARNING_EMOJI} No GitHub token set: add the PAT for '${GITHUB_AGENT_ACCOUNT}' with '🔑 Manage GitHub credentials' to use gh.${NC}"
+    fi
+
     local projects proj prompt=$'\e[34mSelect a project/action: \e[0m' rc=0
 
     while true; do
@@ -160,6 +168,8 @@ select_project() {
             /bin/bash
         elif [[ "$proj" == "🔑 Manage GitHub credentials" ]]; then
             manage_git_credentials || :
+            # Pick up a PAT added just now, in this session; never replace a token already set.
+            [[ -n "${GITHUB_TOKEN:-}" ]] || set_default_github_token || :
         elif [[ "$proj" == "❌ Exit" ]]; then
             return 0
         else
