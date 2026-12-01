@@ -94,7 +94,7 @@ set_github_auth_for_repo_or_agent() {
 
 set_default_github_token() {
     #echo "set_default_github_token"
-    local pat=$(grep "^${GITHUB_AGENT_ACCOUNT}:" "$github_pat_file" | cut -d':' -f2 || true)
+    local pat=$(grep "^${GITHUB_AGENT_ACCOUNT}:" "$github_pat_file" | cut -d':' -f2 | sed 's|[[:space:]]*$||' || true)
     if [ -z "$pat" ]; then
         echo -e "❌ ${RED}Failed to get PAT from file '${github_pat_file}' for '${GITHUB_AGENT_ACCOUNT}' ${NC}"
         return 1
