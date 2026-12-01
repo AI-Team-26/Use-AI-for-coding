@@ -2,19 +2,31 @@
 
 ## Backlog
 
-- Feature 74 | todo-task: extract `_shared/session-sender.ts` (from PR #129 review)
-  `todo-task.ts` still contains session-sender machinery and duplicate argument parsing:
-  - session-sender machinery: `MessageSender`, `messageQueue`, `flushMessageQueue`, `safeSendUserMessage`,
-    `safeSendMessage`, `hasValidSender` / `ownSessionReplacement` / `resetSender` (~100 lines)
-    → `_shared/session-sender.ts` (generic "survive newSession/fork" plumbing; Bugs 43/44/48/50 fix it).
-  - `parseCommandArgs` (`todo-task.ts`) and `parseReviewArgs` (`pr-review.ts`) are the same ~25 lines.
-  - prompt-entry renderer: `PROMPT_ENTRY_TYPE`, `PromptEntryData`, the `registerEntryRenderer` callback and the
-    `appendEntry` print path are duplicated in `todo-task.ts` and `pr-review.ts` (only the type string and title differ)
-    → a small `_shared/prompt-entry.ts` taking the entry type and title as parameters.
-  Keep this a mechanical PR with zero behaviour change.
-  Keep the modules under `_shared/` (deployed by `containers_setup.sh`), never in the extensions root where Pi loads them.
-  - Extract the remaining PR workflow (`resolveOpenPr`, `switchToPrBranch`, and `PrView`); consider a PR-specific utility module.
-  - Remove the forward reference from the poller to `viewPr` if Feature 75 has not already done so.
+- Feature 74 | todo-task / pr-review: extract shared helpers into `_shared/` (from PR #129 review)
+  Two independent subtasks, each a mechanical PR with zero behaviour change. Keep the modules under `_shared/`
+  (deployed by `containers_setup.sh`), never in the extensions root where Pi loads them.
+  - a) Shared argument parser + prompt entry. `parseCommandArgs` (`todo-task.ts`) and `parseReviewArgs`
+    (`pr-review.ts`) share the same flag/quote/dash rules; a common helper must parametrize the differences
+    (float vs integer number, the `"end"` special case, the usage/error strings). Both callers return on `error`
+    before reading the number, so the error-path number needs no parameter: use `-1`; `0` stays reserved for `end`.
+    `PROMPT_ENTRY_TYPE`, `PromptEntryData`, the `registerEntryRenderer` callback and the `appendEntry` print path
+    are duplicated in both files (only the type string and title differ)
+    → a small `_shared/prompt-entry.ts` taking the entry type at registration; title and text are passed at each append.
+    `pr-review.v1.ts` (`/review-v1`) is out of scope: its parser predates the flag rules, so migrating it would
+    change behaviour — delete the file separately or leave it untouched.
+  - b) PR workflow. Move `resolveOpenPr` and `switchToPrBranch` from `todo-task.ts` into `_shared/pr-workflow.ts`,
+    passing the notify callback and the extension name (for the `console.error` prefix) as parameters,
+    the same way `PrWatcherDeps` does. `PrView` stays in `todo-task/pr-watcher.ts`, its only consumer; drop the
+    unused `PrView` import in `todo-task.ts`. Replace the two local `viewPr` wrappers (`todo-task.ts`,
+    `todo-task/pr-watcher.ts`) with one exported generic helper in `_shared/pr-workflow.ts`:
+    `viewPr<T>(cwd, ref, fields, { notify, extension })`, keeping the parse-error message and prefix once
+    (generic because `_shared/` must not import `PrView` from `todo-task/`). All three call sites use it, each
+    keeping its own field list: `resolveOpenPr` (`"number,state,title,headRefName,url"`), the `[PR N CREATED]`
+    handler (`"number,state,url"`), and the watcher poll (`PR_FIELDS`). Make `onParseError` required in
+    `_shared/github.ts.viewPr` and delete its `console.error` fallback — after this every caller passes one.
+  The sender fallback that remains in `todo-task.ts` (`MessageSender`, `messageSender`, `activePi`, ~25 lines)
+  stays there: it reads and resets state that lives in that file on session replacement, so it cannot move
+  without redesigning that state.
 
 - Feature 78 | Pi Agent: /feature  command returns this error:
   Error: ❌ Git update failed: error: Your local changes to the following files would be overwritten by checkout:
