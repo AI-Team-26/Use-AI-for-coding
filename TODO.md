@@ -2,13 +2,6 @@
 
 ## Backlog
 
-- Feature 41: Create a new Pi extension: /continue
-  It should send a message like this: 
-  + If it is NOT on main branch: 
-    "Verify the branch status: is the job done and all the changes committed?\n There is a PR?\n There are unresolved review comments?"
-  + If it is on main branch:
-     "Verify branches. Do they have open PRs. If PRs are merged delete them. if there are open PRs, recap the status."
-
 - Feature 63 | When the agent is started in a non-GIT folder, the GitHub token is not set.. so it cammot access to the repos, to make a review for example.
   It should. what is the problem... that we don't know what repo will it need to use ? So we don't know which PAT ?
   Solutions?
@@ -188,6 +181,7 @@ Test it when possible.\n\ [cut]"
   Don't remove this feature from TODO in the PR.
 
 ## DONE (latest tasks completed)
+- Feature 41 [feat/41_continue_command]: new Pi extension `/continue` — sends a status-check prompt to the current session, chosen by the current Git branch (work branch vs main)
 - Feature 100 [feat/100_shared_menu_helper]: `choose_from_menu` in `scripts/start_common.sh` reads the menu choice once for `select_project`, `select_org_repo` and `delete_proj` (ESC, EOF, empty line and range check in one place)
 - Feature 99 [feat/99_clone_org_repo_select]: "Clone a repository" lists the `$GITHUB_ORG` repos not yet in /projects (first item: "Add it manually" = old URL input); `GITHUB_ORG` is now exported into `/scripts/.env` by both containers_setup.sh
 - Feature 97 [fix/97_wipe_extensions_volume]: `containers_setup.sh` wipes and re-copies `skills` and `extensions` in each docker volume

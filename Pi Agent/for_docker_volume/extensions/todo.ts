@@ -80,7 +80,7 @@ export default function todoExtension(pi: ExtensionAPI) {
 📋 Epic (group header).\n \
 Show the Feature and Bug number clearly (`Feature N`, `Bug N`).\n \
 Show only relevant data, don't show info that are not useful (like done things).\n \
-Suggest to use `/feature <N> [note]` or `/bugfix <N> [note]` to start a task, `/pr <PR>` to review a PR and `/continue <N>` to continue the work of a task.",
+Suggest to use `/feature <N> [note]` or `/bugfix <N> [note]` to start a task, `/pr <PR>` to review a PR and `/continue` to verify the work status and continue.",
                             display: showTodo,
                             details: {},
                         })
