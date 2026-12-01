@@ -16,14 +16,17 @@
   - Extract the remaining PR workflow (`resolveOpenPr`, `switchToPrBranch`, and `PrView`); consider a PR-specific utility module.
   - Remove the forward reference from the poller to `viewPr` if Feature 75 has not already done so.
 
-- Feature 78 | Pi Agent: /feature  command returns this error:
-  Error: ❌ Git update failed: error: Your local changes to the following files would be overwritten by checkout:
-    OpenCode/plugins/tsconfig.json                                                                                                                              Please commit your changes or stash them before you switch branches.                                                                                                                            Aborting. Error: Command failed: git checkout main && git pull --rebase --autostash
-  error: Your local changes to the following files would be overwritten by checkout:
-    OpenCode/plugins/tsconfig.json
-  Please commit your changes or stash them before you switch branches.                                                                                                                                Aborting 
-
-  The agent should ask the user if stash or just loose local changes. ui.select is a possible comamnd 
+- Feature 78 | Pi Agent: `/feature` fails when local edits block `git checkout main`.
+  `pullLatestMain()` (`_shared/common.ts`) runs `git checkout main && git pull --rebase --autostash`.
+  The checkout aborts with "Your local changes to the following files would be overwritten by checkout"
+  (seen with `OpenCode/plugins/tsconfig.json`); `--autostash` only covers the pull, not the checkout.
+  Fix: when the checkout fails for that reason, ask with `ctx.ui.select` — three options, Cancel is the default:
+  - Stash: `git stash push`, retry checkout+pull, then notify "Local changes saved in git stash. Get them back with git stash pop."
+    Leave the stash alone; do not pop it on another branch (that would recreate the conflict).
+  - Discard: confirm first ("Really throw away local changes?"), then restore the files and retry.
+  - Cancel (or dialog unavailable): return false, same as today.
+  Other git errors keep the current notify path. `pullLatestMain` becomes async; its only caller
+  (`todo-task.ts`) is already async.
 
 - Feature 80 | pr-review.ts: A/B switch between single-comment and multi-comment reviews (`PR_REVIEW_MODE`)
 
