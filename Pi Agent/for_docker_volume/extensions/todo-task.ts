@@ -71,7 +71,8 @@ import {
     type NotifyType,
 } from "./_shared/common.ts"
 import { createPrWatcher, type PrView } from "./todo-task/pr-watcher.ts"
-import { Text } from "@earendil-works/pi-tui"
+import { parseCommandArgs, type ArgParseRules } from "./_shared/command-args.ts"
+import { appendPromptEntry, registerPromptEntry } from "./_shared/prompt-entry.ts"
 
 const EXTENSION = "TODO-TASK"
 const DEBUG = false
@@ -79,9 +80,8 @@ const debug = createDebug(EXTENSION, DEBUG)
 const TODO_FEATURES_DIR = path.join(process.env.HOME ?? "", ".pi", "agent", "todo-tasks")
 const STATUS_KEY_TASK = "alex-piccione-todo-task-task"
 const STATUS_KEY_PR = "alex-piccione-todo-task-pr"
-const LOCAL_LLAMA_CPP_PROVIDER = "Llama.cpp" // Provider id used for local LLMs served by llama-server (in models.json Pi file)
+const LOCAL_LLAMA_CPP_PROVIDER = "Llama.cpp" // Provider id used by local LLMs served by llama-server (in models.json Pi file)
 const PROMPT_ENTRY_TYPE = "todo-task-prompt" // transcript entry that shows the task prompt without sending it to the LLM
-type PromptEntryData = { title: string; text: string }
 
 let latestCtx: ExtensionContext | null = null
 let currentTask: CurrentTask | null = null
@@ -379,59 +379,22 @@ export default function todoFeatureExtension(pi: ExtensionAPI) {
         messageSender = null
     })
 
-    // Helper to parse command arguments for feature/bug
-    // return number as 0 when command it is called with "end" argument
-    // -show / -print / -dry (single or double dash) count as a flag only when they are the
-    // exact first parameter after the number. An unquoted note starting with a dash is a
-    // usage error (quote it); a dash word later in the note is plain text.
-    function parseCommandArgs(args: string, command: "feature" | "bugfix"): { number: number; note: string | undefined; showOnly: boolean; error: string | null } {
-        const raw = args.trim()
-        if (raw === "end") return { number: 0, note: undefined, showOnly: false, error: null } // special case handled outside
-
-        // Try to parse feature/bug number
-        // The number must stand alone: a flag or note glued to it (e.g. "10-show") is a usage error.
-        const numberMatch = raw.match(/^([0-9]+(?:\.[0-9]+)?)(?:\s+(.*))?$/)
-        if (!numberMatch)
-            return { number: -1, note: undefined, showOnly: false, error: `❌ Usage: /${command} <number> [-show] [optional note]  —  e.g. /${command} 10 or /${command} 10 -show ignore existing PR` }
-
-        let number: number
-        let note: string | undefined
-
-        number = parseFloat(numberMatch[1])
-        if (isNaN(number) || number <= 0)
-            return { number: -1, note: undefined, showOnly: false, error: `❌ Usage: /${command} <number> [-show] [optional note]  —  e.g. /${command} 10 or /${command} 10 -show ignore existing PR` }
-
-        // Group 2 may be absent depending on the regex engine — guard before accessing.
-        let notePart = numberMatch.length > 2 ? (numberMatch[2] ?? "").trim() : ""
-        const flagMatch = notePart.match(/^--?(show|print|dry)(?=\s|$)\s*(.*)$/)
-        const showOnly = flagMatch !== null
-        if (flagMatch) notePart = (flagMatch[2] ?? "").trim()
-        // A mistyped flag (e.g. "-shwo") must not silently become a note and start a real task.
-        // A note that really starts with a dash still works when quoted.
-        if (notePart.startsWith("-")) {
-            const token = notePart.split(/\s/)[0]
-            return { number: -1, note: undefined, showOnly: false, error: `❌ Unknown option "${token}". The only flags are -show/-print/-dry, right after the number. For a note starting with a dash, quote it: /${command} 10 "-urgent fix"` }
-        }
-        if (notePart) {
-            // Remove surrounding quotes if present
-            if ((notePart.startsWith('"') && notePart.endsWith('"')) || (notePart.startsWith("'") && notePart.endsWith("'"))) {
-                note = notePart.slice(1, -1).trim()
-            } else {
-                note = notePart
-            }
-        }
-
-        return { number, note, showOnly, error: null }
+    // /feature and /bugfix accept a decimal number (7.2) and the word "end".
+    const taskArgRules = (command: "feature" | "bugfix"): ArgParseRules => {
+        const usageError = `❌ Usage: /${command} <number> [-show] [optional note]  —  e.g. /${command} 10 or /${command} 10 -show ignore existing PR`
+        return { number: "float", endWord: "end", usageError, zeroError: usageError, dashNoteExample: `/${command} 10 "-urgent fix"` }
     }
 
     // -show: print the prompt in the transcript and change nothing — no git, no files,
     // no session switch, no running-task state. Kept apart from startTask so no state
     // write can accidentally run on the print path.
     function showTaskPrompt(type: "feature" | "bug", number: number, note: string | undefined): void {
-        pi.appendEntry<PromptEntryData>(PROMPT_ENTRY_TYPE, {
-            title: `Prompt for /${type === "feature" ? "feature" : "bugfix"} ${number} (copy it for other tools — not sent to the agent):`,
-            text: buildTaskPrompt(type, number, note),
-        })
+        appendPromptEntry(
+            pi,
+            PROMPT_ENTRY_TYPE,
+            `Prompt for /${type === "feature" ? "feature" : "bugfix"} ${number} (copy it for other tools — not sent to the agent):`,
+            buildTaskPrompt(type, number, note),
+        )
     }
 
     // Shared logic for starting a feature/bug activity (used by /feature and /bugfix).
@@ -549,16 +512,12 @@ export default function todoFeatureExtension(pi: ExtensionAPI) {
 
 // ### Register commands -------------------------------------------------------------------------------------
 
-    // Show the prompt printed by -show as plain text in the transcript (never sent to the LLM).
-    pi.registerEntryRenderer<PromptEntryData>(PROMPT_ENTRY_TYPE, (entry, _options, theme) => {
-        if (!entry.data) return undefined
-        return new Text(`${theme.fg("dim", entry.data.title)}\n${entry.data.text}`)
-    })
+    registerPromptEntry(pi, PROMPT_ENTRY_TYPE)
 
     pi.registerCommand("feature", {
         description: "Implement a feature from the TODO backlog. Usage: /feature <number> [-show|-print|-dry] [note] or /feature end",
         handler: async (args, ctx) => {
-            const { number, note, showOnly, error } = parseCommandArgs(args, "feature")
+            const { number, note, showOnly, error } = parseCommandArgs(args, taskArgRules("feature"))
             if (error) {
                 ctx.ui.notify(error, "error")
                 return
@@ -575,7 +534,7 @@ export default function todoFeatureExtension(pi: ExtensionAPI) {
     pi.registerCommand("bugfix", {
         description: "Implement the fix for a bug from the TODO backlog. Usage: /bugfix <number> [-show|-print|-dry] [note] or /bugfix end",
         handler: async (args, ctx) => {
-            const { number, note, showOnly, error } = parseCommandArgs(args, "bugfix")
+            const { number, note, showOnly, error } = parseCommandArgs(args, taskArgRules("bugfix"))
             if (error) {
                 ctx.ui.notify(error, "error")
                 return

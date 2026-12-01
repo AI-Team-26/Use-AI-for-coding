@@ -3,17 +3,8 @@
 ## Backlog
 
 - Feature 74 | todo-task / pr-review: extract shared helpers into `_shared/` (from PR #129 review)
-  Two independent subtasks, each a mechanical PR with zero behaviour change. Keep the modules under `_shared/`
+  One subtask left of the original two, a mechanical PR with zero behaviour change. Keep the modules under `_shared/`
   (deployed by `containers_setup.sh`), never in the extensions root where Pi loads them.
-  - a) Shared argument parser + prompt entry. `parseCommandArgs` (`todo-task.ts`) and `parseReviewArgs`
-    (`pr-review.ts`) share the same flag/quote/dash rules; a common helper must parametrize the differences
-    (float vs integer number, the `"end"` special case, the usage/error strings). Both callers return on `error`
-    before reading the number, so the error-path number needs no parameter: use `-1`; `0` stays reserved for `end`.
-    `PROMPT_ENTRY_TYPE`, `PromptEntryData`, the `registerEntryRenderer` callback and the `appendEntry` print path
-    are duplicated in both files (only the type string and title differ)
-    → a small `_shared/prompt-entry.ts` taking the entry type at registration; title and text are passed at each append.
-    `pr-review.v1.ts` (`/review-v1`) is out of scope: its parser predates the flag rules, so migrating it would
-    change behaviour — delete the file separately or leave it untouched.
   - b) PR workflow. Move `resolveOpenPr` and `switchToPrBranch` from `todo-task.ts` into `_shared/pr-workflow.ts`,
     passing the notify callback and the extension name (for the `console.error` prefix) as parameters,
     the same way `PrWatcherDeps` does. `PrView` stays in `todo-task/pr-watcher.ts`, its only consumer; drop the

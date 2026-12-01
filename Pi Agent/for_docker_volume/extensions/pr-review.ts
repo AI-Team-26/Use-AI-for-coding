@@ -9,8 +9,9 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent"
-import { Text } from "@earendil-works/pi-tui"
 import { safeNotify as sharedSafeNotify, createDebug, type NotifyType } from "./_shared/common.ts"
+import { parseCommandArgs, type ArgParseRules } from "./_shared/command-args.ts"
+import { appendPromptEntry, registerPromptEntry } from "./_shared/prompt-entry.ts"
 
 const DEBUG = false
 const EXTENSION = "PR-REVIEW"
@@ -23,49 +24,14 @@ function safeNotify(message: string, type: NotifyType = "info"): void {
 }
 
 const PROMPT_ENTRY_TYPE = "pr-review-prompt" // transcript entry that shows the review prompt without sending it to the LLM
-type PromptEntryData = { title: string; text: string }
 
 const USAGE = '❌ Usage: /review <pr-number> [-show|-print|-dry] [optional note]\nExample: /review 42 or /review 42 -show "quick look"'
 
-interface ParsedReviewArgs {
-    prNumber: number
-    note: string | undefined
-    showOnly: boolean
-    error: string | null
-}
-
-// -show / -print / -dry (single or double dash) count as a flag only when they are the
-// exact first parameter after the number. An unquoted note starting with a dash is a
-// usage error (quote it); a dash word later in the note is plain text.
-function parseReviewArgs(args: string): ParsedReviewArgs {
-    // The number must stand alone: a flag or note glued to it (e.g. "42-show") is a usage error.
-    const match = args.trim().match(/^([0-9]+)(?:\s+(.*))?$/)
-    if (!match) {
-        return { prNumber: 0, note: undefined, showOnly: false, error: USAGE }
-    }
-
-    // Regex guarantees digits, so only the zero case can fail here.
-    const prNumber = parseInt(match[1], 10)
-    if (prNumber <= 0) {
-        return { prNumber: 0, note: undefined, showOnly: false, error: "❌ PR number must be a positive integer." }
-    }
-
-    let notePart = (match[2] ?? "").trim()
-    const flagMatch = notePart.match(/^--?(show|print|dry)(?=\s|$)\s*(.*)$/)
-    const showOnly = flagMatch !== null
-    if (flagMatch) notePart = (flagMatch[2] ?? "").trim()
-    // A mistyped flag (e.g. "-shwo") must not silently become a note and start a real review.
-    if (notePart.startsWith("-")) {
-        const token = notePart.split(/\s/)[0]
-        return { prNumber: 0, note: undefined, showOnly: false, error: `❌ Unknown option "${token}". The only flags are -show/-print/-dry, right after the number. For a note starting with a dash, quote it: /review 42 "-urgent look"` }
-    }
-    let note: string | undefined = notePart || undefined
-    // Strip surrounding quotes if present
-    if (note && ((note.startsWith('"') && note.endsWith('"')) || (note.startsWith("'") && note.endsWith("'")))) {
-        note = note.slice(1, -1).trim()
-    }
-
-    return { prNumber, note, showOnly, error: null }
+const ARG_RULES: ArgParseRules = {
+    number: "integer",
+    usageError: USAGE,
+    zeroError: "❌ PR number must be a positive integer.",
+    dashNoteExample: '/review 42 "-urgent look"',
 }
 
 // Build the message injected to the agent for a PR review. Also used by the
@@ -219,26 +185,24 @@ The very last line of your response MUST be exactly:
 }
 
 export default function prExtension(pi: ExtensionAPI) {
-    // Show the prompt printed by -show as plain text in the transcript (never sent to the LLM).
-    pi.registerEntryRenderer<PromptEntryData>(PROMPT_ENTRY_TYPE, (entry, _options, theme) => {
-        if (!entry.data) return undefined
-        return new Text(`${theme.fg("dim", entry.data.title)}\n${entry.data.text}`)
-    })
+    registerPromptEntry(pi, PROMPT_ENTRY_TYPE)
 
     pi.registerCommand("review", {
         description: "Start a fresh session to review a GitHub PR. Usage: /review <pr-number> [-show|-print|-dry] [optional note]",
         handler: async (args, ctx) => {
             latestCtx = ctx
-            const { prNumber, note, showOnly, error } = parseReviewArgs(args)
+            const { number: prNumber, note, showOnly, error } = parseCommandArgs(args, ARG_RULES)
             if (error) return safeNotify(error, "error")
 
             // -show: print the prompt in the transcript and change nothing — no session
             // switch, no message to the agent.
             if (showOnly) {
-                pi.appendEntry<PromptEntryData>(PROMPT_ENTRY_TYPE, {
-                    title: `Prompt for /review ${prNumber} (copy it for other tools — not sent to the agent):`,
-                    text: buildReviewPrompt(prNumber, note),
-                })
+                appendPromptEntry(
+                    pi,
+                    PROMPT_ENTRY_TYPE,
+                    `Prompt for /review ${prNumber} (copy it for other tools — not sent to the agent):`,
+                    buildReviewPrompt(prNumber, note),
+                )
                 return
             }
 
