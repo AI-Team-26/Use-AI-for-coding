@@ -8,6 +8,9 @@
     `safeSendMessage`, `hasValidSender` / `ownSessionReplacement` / `resetSender` (~100 lines)
     → `_shared/session-sender.ts` (generic "survive newSession/fork" plumbing; Bugs 43/44/48/50 fix it).
   - `parseCommandArgs` (`todo-task.ts`) and `parseReviewArgs` (`pr-review.ts`) are the same ~25 lines.
+  - prompt-entry renderer: `PROMPT_ENTRY_TYPE`, `PromptEntryData`, the `registerEntryRenderer` callback and the
+    `appendEntry` print path are duplicated in `todo-task.ts` and `pr-review.ts` (only the type string and title differ)
+    → a small `_shared/prompt-entry.ts` taking the entry type and title as parameters.
   Keep this a mechanical PR with zero behaviour change.
   Keep the modules under `_shared/` (deployed by `containers_setup.sh`), never in the extensions root where Pi loads them.
   - Extract the remaining PR workflow (`resolveOpenPr`, `switchToPrBranch`, and `PrView`); consider a PR-specific utility module.
