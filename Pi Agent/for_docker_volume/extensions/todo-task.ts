@@ -381,7 +381,7 @@ export default function todoFeatureExtension(pi: ExtensionAPI) {
     // -show / -print / -dry (single or double dash) count as a flag only when they are the
     // exact first parameter after the number. An unquoted note starting with a dash is a
     // usage error (quote it); a dash word later in the note is plain text.
-    function parseCommandArgs(args: string): { number: number; note: string | undefined; showOnly: boolean; error: string | null } {
+    function parseCommandArgs(args: string, command: "feature" | "bugfix"): { number: number; note: string | undefined; showOnly: boolean; error: string | null } {
         const raw = args.trim()
         if (raw === "end") return { number: 0, note: undefined, showOnly: false, error: null } // special case handled outside
 
@@ -389,14 +389,14 @@ export default function todoFeatureExtension(pi: ExtensionAPI) {
         // The number must stand alone: a flag or note glued to it (e.g. "10-show") is a usage error.
         const numberMatch = raw.match(/^([0-9]+(?:\.[0-9]+)?)(?:\s+(.*))?$/)
         if (!numberMatch)
-            return { number: -1, note: undefined, showOnly: false, error: "❌ Usage: /feature <number> [-show] [optional note]  —  e.g. /feature 10 or /feature 10 -show ignore existing PR" }
+            return { number: -1, note: undefined, showOnly: false, error: `❌ Usage: /${command} <number> [-show] [optional note]  —  e.g. /${command} 10 or /${command} 10 -show ignore existing PR` }
 
         let number: number
         let note: string | undefined
 
         number = parseFloat(numberMatch[1])
         if (isNaN(number) || number <= 0)
-            return { number: -1, note: undefined, showOnly: false, error: "❌ Usage: /feature <number> [-show] [optional note]  —  e.g. /feature 10 or /feature 10 -show ignore existing PR" }
+            return { number: -1, note: undefined, showOnly: false, error: `❌ Usage: /${command} <number> [-show] [optional note]  —  e.g. /${command} 10 or /${command} 10 -show ignore existing PR` }
 
         // Group 2 may be absent depending on the regex engine — guard before accessing.
         let notePart = numberMatch.length > 2 ? (numberMatch[2] ?? "").trim() : ""
@@ -407,7 +407,7 @@ export default function todoFeatureExtension(pi: ExtensionAPI) {
         // A note that really starts with a dash still works when quoted.
         if (notePart.startsWith("-")) {
             const token = notePart.split(/\s/)[0]
-            return { number: -1, note: undefined, showOnly: false, error: `❌ Unknown option "${token}". The only flags are -show/-print/-dry, right after the number. For a note starting with a dash, quote it: /feature 10 "-urgent fix"` }
+            return { number: -1, note: undefined, showOnly: false, error: `❌ Unknown option "${token}". The only flags are -show/-print/-dry, right after the number. For a note starting with a dash, quote it: /${command} 10 "-urgent fix"` }
         }
         if (notePart) {
             // Remove surrounding quotes if present
@@ -555,7 +555,7 @@ export default function todoFeatureExtension(pi: ExtensionAPI) {
     pi.registerCommand("feature", {
         description: "Implement a feature from the TODO backlog. Usage: /feature <number> [-show] [note] or /feature end",
         handler: async (args, ctx) => {
-            const { number, note, showOnly, error } = parseCommandArgs(args)
+            const { number, note, showOnly, error } = parseCommandArgs(args, "feature")
             if (error) {
                 ctx.ui.notify(error, "error")
                 return
@@ -572,7 +572,7 @@ export default function todoFeatureExtension(pi: ExtensionAPI) {
     pi.registerCommand("bugfix", {
         description: "Implement the fix for a bug from the TODO backlog. Usage: /bugfix <number> [-show] [note] or /bugfix end",
         handler: async (args, ctx) => {
-            const { number, note, showOnly, error } = parseCommandArgs(args)
+            const { number, note, showOnly, error } = parseCommandArgs(args, "bugfix")
             if (error) {
                 ctx.ui.notify(error, "error")
                 return
