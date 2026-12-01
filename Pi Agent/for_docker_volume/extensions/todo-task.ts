@@ -383,7 +383,8 @@ export default function todoFeatureExtension(pi: ExtensionAPI) {
         if (raw === "end") return { number: 0, note: undefined, showOnly: false, error: null } // special case handled outside
 
         // Try to parse feature/bug number
-        const numberMatch = raw.match(/^([0-9]+(?:\.[0-9]+)?)\s*(.*)$/)
+        // The number must stand alone: a flag or note glued to it (e.g. "10-show") is a usage error.
+        const numberMatch = raw.match(/^([0-9]+(?:\.[0-9]+)?)(?:\s+(.*))?$/)
         if (!numberMatch)
             return { number: -1, note: undefined, showOnly: false, error: "❌ Usage: /feature <number> [-show] [optional note]  —  e.g. /feature 10 or /feature 10 -show ignore existing PR" }
 
