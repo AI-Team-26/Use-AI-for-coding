@@ -97,6 +97,8 @@ export function createDebug(name: string, enabled = false): (message: string) =>
  * Checkout main + pull so we read the latest TODO.md; notifies with the real error on failure.
  * Local changes can block the checkout (--autostash only covers the pull): when they do,
  * ask once whether to stash or discard them, then retry the checkout a single time.
+ * Discard removes ALL local changes (tracked, staged and untracked), not only the blockers:
+ * isolating the blockers would require parsing git's translated error text.
  */
 export async function pullLatestMain(getCtx: ContextGetter, cwd: string): Promise<boolean> {
     const run = (command: string): string => execSync(command, { cwd, encoding: "utf-8", stdio: "pipe" })

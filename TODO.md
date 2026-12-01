@@ -27,6 +27,9 @@
   The sender fallback that remains in `todo-task.ts` (`MessageSender`, `messageSender`, `activePi`, ~25 lines)
   stays there: it reads and resets state that lives in that file on session replacement, so it cannot move
   without redesigning that state.
+  While moving `switchToPrBranch`, also unify the stash-and-continue recovery: `switchToPrBranch` and
+  `pullLatestMain` (`_shared/common.ts`) both run `git stash push -u -m …` and the same "Changes stashed —
+  run git stash pop" notify (from PR #202 review); extract one shared stash-and-notify helper for both.
 
 - Feature 80 | pr-review.ts: A/B switch between single-comment and multi-comment reviews (`PR_REVIEW_MODE`)
 
