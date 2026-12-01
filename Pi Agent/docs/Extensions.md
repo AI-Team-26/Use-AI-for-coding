@@ -47,7 +47,7 @@ pnpm add -D @earendil-works/pi-coding-agent@<specific-version> typescript
   Usage:
   - `/feature <number> [note]` — starts implementing feature N (float numeration supported, e.g. `/feature 7.1`).
   - `/bugfix <number> [note]`  — starts implementing a fix for Bug N.
-  - `/feature <number> -show [note]` — only prints the task prompt in the transcript, starts nothing (also `-print`/`-dry`, double dash accepted; same for `/bugfix`). The flag counts only as the exact first parameter after the number.
+  - `/feature <number> -show [note]` — only prints the task prompt in the transcript, starts nothing (also `-print`/`-dry`, double dash accepted; same for `/bugfix`). The flag counts only as the exact first parameter after the number. A note that starts with a dash must be quoted.
   - `/pr [number]`             — starts scheduled check for PR.
   
   Before the agent starts, fetch the latest main branch so the TODO is up to date.

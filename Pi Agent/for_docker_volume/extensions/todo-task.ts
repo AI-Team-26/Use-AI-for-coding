@@ -23,6 +23,9 @@
  *                                      The flag counts only as the exact first parameter after the number.
  *   /feature end                     — End the current feature without saving timing data.
  *
+ *   A note that starts with a dash must be quoted (e.g. /feature 10 "-urgent fix");
+ *   an unquoted leading dash word is rejected as an unknown option.
+ *
  *   /bugfix 7                        — Start fixing bug 7 from the TODO backlog.
  *   /bugfix 7 ignore existing PR     — Start fixing bug 7 with note "ignoring existing PR".
  *   /bugfix 7 "my custom note"       — Start fixing bug 7with note "ignoring existing PR"
@@ -376,8 +379,8 @@ export default function todoFeatureExtension(pi: ExtensionAPI) {
     // Helper to parse command arguments for feature/bug
     // return number as 0 when command it is called with "end" argument
     // -show / -print / -dry (single or double dash) count as a flag only when they are the
-    // exact first parameter after the number. Anywhere else (including inside the note)
-    // they are plain note text.
+    // exact first parameter after the number. An unquoted note starting with a dash is a
+    // usage error (quote it); a dash word later in the note is plain text.
     function parseCommandArgs(args: string): { number: number; note: string | undefined; showOnly: boolean; error: string | null } {
         const raw = args.trim()
         if (raw === "end") return { number: 0, note: undefined, showOnly: false, error: null } // special case handled outside
