@@ -7,13 +7,16 @@
   (deployed by `containers_setup.sh`), never in the extensions root where Pi loads them.
   - a) Shared argument parser + prompt entry. `parseCommandArgs` (`todo-task.ts`) and `parseReviewArgs`
     (`pr-review.ts`) share the same flag/quote/dash rules; a common helper must parametrize the differences
-    (float vs integer number, the `"end"` special case, the usage/error strings).
+    (float vs integer number, the `"end"` special case, the error sentinel `-1` vs `0`, the usage/error strings).
     `PROMPT_ENTRY_TYPE`, `PromptEntryData`, the `registerEntryRenderer` callback and the `appendEntry` print path
     are duplicated in both files (only the type string and title differ)
     → a small `_shared/prompt-entry.ts` taking the entry type and title as parameters.
-  - b) PR workflow. Extract `resolveOpenPr`, `switchToPrBranch` and the `PrView` type from `todo-task.ts` into a
-    PR-specific module, and unify the three `viewPr` wrappers (`todo-task.ts`, `todo-task/pr-watcher.ts`,
-    `_shared/github.ts`) into one.
+  - b) PR workflow. Move `resolveOpenPr` and `switchToPrBranch` from `todo-task.ts` into `_shared/pr-workflow.ts`,
+    with the `PrView` type (defined in `todo-task/pr-watcher.ts`, which then imports it from the new module).
+    Delete the two local `viewPr` wrappers (`todo-task.ts`, `todo-task/pr-watcher.ts`): call the base `viewPr`
+    in `_shared/github.ts` directly, keeping each caller's error callback and field set.
+  The sender fallback that remains in `todo-task.ts` (`MessageSender`, `messageSender`, `activePi`, ~25 lines)
+  stays there: single caller, no queue, nothing to share.
 
 - Feature 78 | Pi Agent: /feature  command returns this error:
   Error: ❌ Git update failed: error: Your local changes to the following files would be overwritten by checkout:
