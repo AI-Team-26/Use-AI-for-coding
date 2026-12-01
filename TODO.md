@@ -28,14 +28,21 @@
   stays there: it reads and resets state that lives in that file on session replacement, so it cannot move
   without redesigning that state.
 
-- Feature 78 | Pi Agent: /feature  command returns this error:
-  Error: ❌ Git update failed: error: Your local changes to the following files would be overwritten by checkout:
-    OpenCode/plugins/tsconfig.json                                                                                                                              Please commit your changes or stash them before you switch branches.                                                                                                                            Aborting. Error: Command failed: git checkout main && git pull --rebase --autostash
-  error: Your local changes to the following files would be overwritten by checkout:
-    OpenCode/plugins/tsconfig.json
-  Please commit your changes or stash them before you switch branches.                                                                                                                                Aborting 
-
-  The agent should ask the user if stash or just loose local changes. ui.select is a possible comamnd 
+- Feature 78 | Pi Agent: `/feature` fails when local edits block `git checkout main`.
+  `pullLatestMain()` (`_shared/common.ts`) runs `git checkout main && git pull --rebase --autostash`.
+  `--autostash` covers the pull, not the checkout: tracked or untracked local changes abort the
+  checkout and the task stops.
+  Fix: run checkout and pull as separate steps. If the checkout fails and `git status --porcelain`
+  is not empty, ask once with `ctx.ui.select` (do not match git's error text — it is translated):
+  - Stash: `git stash push -u` (`-u` so untracked blockers are taken too), retry checkout+pull,
+    continue. Notify that the work is in the stash: pop it when back on the original branch.
+  - Discard: confirm first, then throw away only the blocking changes (tracked and untracked,
+    staged included), retry checkout+pull, continue.
+  - Cancel (also ESC, dismissed dialog, or no UI): do nothing, keep the `❌ Git update failed`
+    notify, return false.
+  If the retry still fails, report the git error instead of asking again. Other git errors keep
+  the current notify path. `pullLatestMain` becomes async; its only caller (`startTask` in
+  `todo-task.ts`) is already async.
 
 - Feature 80 | pr-review.ts: A/B switch between single-comment and multi-comment reviews (`PR_REVIEW_MODE`)
 
