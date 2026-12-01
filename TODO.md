@@ -25,14 +25,15 @@
   When the checkout fails and `git status --porcelain` is not empty (the same check `switchToPrBranch()`
   uses), ask once with `ctx.ui.select`. Do not match git's error text: it differs for tracked vs untracked
   files and is translated in non-English locales. The conflicting paths come from data, not stderr:
-  `git status --porcelain -z -uall` intersected with `git diff --name-only -z HEAD main`, split on NUL.
-  Keep the `XY` letters with each path (Discard needs them to tell `??` from tracked). Strip the leading
-  `XY ` field only from a record's first path: `R`/`C` (rename/copy) records carry a second NUL field
-  with the old path and no prefix — keep both paths, the old one unstripped (it is usually the blocker). `-z` matters: plain porcelain quotes paths with spaces (this
-  repo has `Pi Agent/...`) while diff prints them raw, so a line-wise intersection misses them. `-uall`
-  matters too: the default collapses a fully untracked directory into one `?? dir/` entry that never
-  matches the file paths on the diff side. The `??` prefix marks the untracked ones. If the intersection
-  is empty, do not offer Discard (nothing to discard; the retry would fail anyway).
+  `git status --porcelain -z -uall --no-renames` intersected with
+  `git diff --name-only -z --no-renames HEAD main`, split on NUL, stripping the leading `XY ` status
+  field. `--no-renames` keeps every record a single `XY PATH` field (rename/copy records would carry
+  two paths); the old path still appears as a plain delete, so the blocker stays in the intersection.
+  `-z` matters: plain porcelain quotes paths with spaces (this repo has `Pi Agent/...`) while diff
+  prints them raw, so a line-wise intersection misses them. `-uall` matters too: the default collapses
+  a fully untracked directory into one `?? dir/` entry that never matches the file paths on the diff
+  side. The `??` prefix marks the untracked ones. If the intersection is empty, do not offer Discard
+  (nothing to discard; the retry would fail anyway).
   Options array: `["Cancel", "Stash", "Discard"]`, or `["Cancel", "Stash"]` when no path list is passed
   (`select` has no default index, so Cancel must be first in the array):
   - Stash: `git stash push -u -m "pi auto-stash from <branch>"` (`-u` also takes untracked files, which
