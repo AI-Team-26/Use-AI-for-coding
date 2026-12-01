@@ -83,6 +83,18 @@
      Follow-up only if arm `multi` fails for execution reasons rather than review quality: `scripts/post_review.sh`
      taking the review JSON on stdin, to remove prompt-following from the equation.
 
+- Feature 101 - add an option to the /feature and /bug (and /bugfix) /comamnds to only print the prompt.
+  Example: 
+    /feature 10 -show  (or -primnt or -dry)
+    It print in hte TUI the prompt: "If the bug is not present in the TODO backlog or the task is not 100% clear, ask for clarification from the user.\n\
+While you do the code changes, **consider side effects** and required rework or refactoring**. Leave "TODO" comments in the code if needed.\n\
+Test it when possible.\n\ [cut]"
+    This is usefull to generate the prompt for harnesses that doesn't have the command or for external tools, maybe web Agents.
+
+- Feature 102 | Menu is hidden when the shall is reopened on an already running agent.
+  I'm not sure how (and if) is possible to recognize this event/situation, so a workaround can be reprint the menu when there is this message: "⚠️ Invalid selection".
+  This is a workaround because the user has to enter an invalid inout ("0", a number too big or a non-number).
+
 ### Pi Agent
 
 - Feature 26 [SUSPENDED] | Pi agent: https://pi.dev/packages/pi-voice-stt tp add voice commands to Pi

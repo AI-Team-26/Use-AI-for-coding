@@ -87,6 +87,9 @@ start_project() {
     # 2. pi's exit code becomes the container's, so `docker run` reports failures.
     exec pi --continue
 
+    # PNPM .pmpm-store
+    echo "PNPM_HOME=/scripts/.pnpm-store" | sudo tee -a /etc/environment
+
     echo -e "Pi Agent session closed. Bye!"
 }
 

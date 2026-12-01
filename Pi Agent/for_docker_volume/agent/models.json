@@ -532,6 +532,20 @@
             ]
         },
 
+        "Dalila": {
+            "baseUrl": "https://api.dalila.dev/v1",
+            "api": "openai-completions",
+            "apiKey": "{{DALILA_API_KEY}}",
+            "models": [
+                {
+                    "id": "dalila",
+                    "name": "gdalila | free",
+                    "maxTokens": 8192,
+                    "reasoning": true
+                }
+            ]
+        },
+
         "Aelder [Alisca]": {
             "baseUrl": "https://api.aelder.dev/v1",
             "api": "openai-completions",
