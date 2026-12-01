@@ -15,7 +15,8 @@
 
 import { execSync, spawnSync } from "node:child_process"
 import { GRAY, RESET, osc8Link, type NotifyType } from "../_shared/common.ts"
-import { getOpenPrListOfBranch, viewPr as githubViewPr } from "../_shared/github.ts"
+import { getOpenPrListOfBranch } from "../_shared/github.ts"
+import { viewPr } from "../_shared/pr-workflow.ts"
 
 export interface PrView {
     number: number
@@ -71,14 +72,6 @@ export function createPrWatcher(deps: PrWatcherDeps): PrWatcherApi {
     let consecutiveGhFailures = 0
     let consecutiveSendFailures = 0
     const handledReviewDecisions = new Map<string, string>() // track reviews to not "resend" messages/action multiple time for the same
-
-    // A watch arms with a number (or a URL); both resolve to the same PR from any branch, which
-    // branch discovery cannot do once the PR is merged or the checkout moved to main.
-    const viewPr = (cwd: string, ref: number | string): PrView | null =>
-        githubViewPr<PrView>(cwd, ref, PR_FIELDS, () => {
-            console.error(`❌ [${deps.extension}] Failed to parse result of viewPr() call.`)
-            deps.notify("❌ Failed to parse result of viewPr() call", "error")
-        })
 
     const listBranchOpenPr = (cwd: string, branch: string): PrView | null => getOpenPrListOfBranch<PrView>(cwd, branch, PR_FIELDS)[0] ?? null
 
@@ -208,7 +201,7 @@ export function createPrWatcher(deps: PrWatcherDeps): PrWatcherApi {
             // number — so a merge or close is detected from any branch, including main/detached.
             let pr: PrView | null
             if (watchedPr) {
-                pr = viewPr(cwd, watchedPr.url || watchedPr.number)
+                pr = viewPr<PrView>(cwd, watchedPr.url || watchedPr.number, PR_FIELDS, deps)
                 if (pr === null) return onGhFailure(`Failed to fetch PR #${watchedPr.number}`, "gh pr view returned no data")
                 // /pr <number> arms with an empty URL; it is stable per PR number, so backfill it
                 // here — otherwise the status bar link and the time-limit message lose the reference.
