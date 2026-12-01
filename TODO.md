@@ -12,11 +12,13 @@
     are duplicated in both files (only the type string and title differ)
     → a small `_shared/prompt-entry.ts` taking the entry type and title as parameters.
   - b) PR workflow. Move `resolveOpenPr` and `switchToPrBranch` from `todo-task.ts` into `_shared/pr-workflow.ts`,
-    with the `PrView` type (defined in `todo-task/pr-watcher.ts`, which then imports it from the new module).
-    Delete the two local `viewPr` wrappers (`todo-task.ts`, `todo-task/pr-watcher.ts`): call the base `viewPr`
-    in `_shared/github.ts` directly, keeping each caller's error callback and field set.
+    passing the notify/debug callbacks as parameters, the same way `PrWatcherDeps` does. `PrView` stays in
+    `todo-task/pr-watcher.ts`, its only consumer. Delete the two local `viewPr` wrappers (`todo-task.ts`,
+    `todo-task/pr-watcher.ts`): call the base `viewPr` in `_shared/github.ts` directly, keeping each caller's
+    error callback and field set.
   The sender fallback that remains in `todo-task.ts` (`MessageSender`, `messageSender`, `activePi`, ~25 lines)
-  stays there: single caller, no queue, nothing to share.
+  stays there: it reads and resets state that lives in that file on session replacement, so it cannot move
+  without redesigning that state.
 
 - Feature 78 | Pi Agent: /feature  command returns this error:
   Error: ❌ Git update failed: error: Your local changes to the following files would be overwritten by checkout:
