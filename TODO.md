@@ -12,8 +12,8 @@
     are duplicated in both files (only the type string and title differ)
     → a small `_shared/prompt-entry.ts` taking the entry type at registration; title and text are passed at each append.
   - b) PR workflow. Move `resolveOpenPr` and `switchToPrBranch` from `todo-task.ts` into `_shared/pr-workflow.ts`,
-    passing the notify callback as a parameter, the same way `PrWatcherDeps` does (the deleted wrapper's
-    parse-error callback routes through it too). `PrView` stays in `todo-task/pr-watcher.ts`, its only consumer;
+    passing the notify callback and the extension name (for the `console.error` prefix) as parameters,
+    the same way `PrWatcherDeps` does (the deleted wrapper's parse-error callback uses both). `PrView` stays in `todo-task/pr-watcher.ts`, its only consumer;
     drop the unused `PrView` import in `todo-task.ts`. Delete the two local `viewPr` wrappers (`todo-task.ts`,
     `todo-task/pr-watcher.ts`): call the base `viewPr` in `_shared/github.ts` directly, keeping each caller's
     error callback and field set.
