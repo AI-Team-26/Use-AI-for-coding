@@ -87,6 +87,7 @@ Evaluate both:
 
 Do not limit the review to bugs in changed lines.
 A technically correct implementation can still put responsibilities in the wrong place, represent domain states poorly, or add needless complexity.
+The implementation should be as simple as possible (KISS).
 
 Keep the review proportional to the task. Do not propose unrelated redesigns.
 
@@ -150,7 +151,7 @@ Verify external factual claims against reliable documentation.
 
 Use the GitHub CLI to leave a PR review signed with your name.
 
-Gibe each review a sequential number with this PR (shared with other agents).
+Give each review a sequential number with this PR (shared with other agents).
 Read existing reviews and use your previous highest review number + 1. Edit it if when landed it is a duplicate.
 If you have no numbered review yet, start at 1.
 

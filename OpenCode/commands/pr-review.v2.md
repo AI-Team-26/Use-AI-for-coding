@@ -21,6 +21,7 @@ Evaluate both:
 
 Do not limit the review to bugs in changed lines.
 A technically correct implementation can still put responsibilities in the wrong place, represent domain states poorly, or add needless complexity.
+The implementation should be as simple as possible (KISS).
 
 Keep the review proportional to the task. Do not propose unrelated redesigns.
 
