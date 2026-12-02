@@ -27,22 +27,9 @@
   The sender fallback that remains in `todo-task.ts` (`MessageSender`, `messageSender`, `activePi`, ~25 lines)
   stays there: it reads and resets state that lives in that file on session replacement, so it cannot move
   without redesigning that state.
-
-- Feature 78 | Pi Agent: `/feature` fails when local edits block `git checkout main`.
-  `pullLatestMain()` (`_shared/common.ts`) runs `git checkout main && git pull --rebase --autostash`.
-  `--autostash` covers the pull, not the checkout: tracked or untracked local changes abort the
-  checkout and the task stops.
-  Fix: run checkout and pull as separate steps. If the checkout fails and `git status --porcelain`
-  is not empty, ask once with `ctx.ui.select` (do not match git's error text — it is translated):
-  - Stash: `git stash push -u` (`-u` so untracked blockers are taken too), retry checkout+pull,
-    continue. Notify that the work is in the stash: pop it when back on the original branch.
-  - Discard: confirm first, then throw away only the blocking changes (tracked and untracked,
-    staged included), retry checkout+pull, continue.
-  - Cancel (also ESC, dismissed dialog, or no UI): do nothing, keep the `❌ Git update failed`
-    notify, return false.
-  If the retry still fails, report the git error instead of asking again. Other git errors keep
-  the current notify path. `pullLatestMain` becomes async; its only caller (`startTask` in
-  `todo-task.ts`) is already async.
+  While moving `switchToPrBranch`, also unify the stash-and-continue recovery: `switchToPrBranch` and
+  `pullLatestMain` (`_shared/common.ts`) both run `git stash push -u -m …` and the same "Changes stashed —
+  run git stash pop" notify (from PR #202 review); extract one shared stash-and-notify helper for both.
 
 - Feature 80 | pr-review.ts: A/B switch between single-comment and multi-comment reviews (`PR_REVIEW_MODE`)
 
@@ -193,6 +180,7 @@
   Don't remove this feature from TODO in the PR.
 
 ## DONE (latest tasks completed)
+- Feature 78 [feat/78_checkout_blocked_main]: `pullLatestMain` asks once (stash / discard / cancel) when local changes block `git checkout main`, then retries; `/feature` no longer stops on a dirty tree
 - Feature 103 [feat/103_review_show_prompt]: `/review N -show` (also `-print`/`-dry`) prints the review prompt in the transcript and starts nothing; the prompt text lives in one `buildReviewPrompt()` so printed and injected prompts cannot diverge
 - Feature 63 [feat/63_default_token_non_git]: `select_project` sets the agent account PAT as default GITHUB_TOKEN at menu start, so gh works in non-GIT folders too; selecting a repo still switches to its owner PAT
 - Feature 101 [feat/101_show_task_prompt]: `/feature N -show` (also `-print`/`-dry`, same for `/bugfix`) prints the task prompt in the TUI without starting anything; the prompt text lives in one `buildTaskPrompt()` used by both paths

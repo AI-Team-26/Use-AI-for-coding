@@ -465,7 +465,7 @@ export default function todoFeatureExtension(pi: ExtensionAPI) {
         await fs.writeFile(filePath, startContent, "utf8")
 
         // Run git checkout main && git pull before sending the prompt
-        if (pullLatestMain(() => latestCtx, projectRoot) == false) return
+        if (!(await pullLatestMain(() => latestCtx, projectRoot))) return
 
         // Check the number refers to an exising Feature or Bug entry in TODO.md
         let content: string
