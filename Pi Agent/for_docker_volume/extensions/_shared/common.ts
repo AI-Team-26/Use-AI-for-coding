@@ -97,8 +97,8 @@ export function createDebug(name: string, enabled = false): (message: string) =>
  * Checkout main + pull so we read the latest TODO.md; notifies with the real error on failure.
  * Local changes can block the checkout (--autostash only covers the pull): when they do,
  * ask once whether to stash or discard them, then retry the checkout a single time.
- * Discard removes ALL local changes (tracked, staged and untracked), not only the blockers:
- * isolating the blockers would require parsing git's translated error text.
+ * Discard force-checks out main (`git checkout -f`): tracked edits (staged included) are
+ * dropped and untracked blockers overwritten; unrelated untracked files are kept.
  */
 export async function pullLatestMain(getCtx: ContextGetter, cwd: string): Promise<boolean> {
     const run = (command: string): string => execSync(command, { cwd, encoding: "utf-8", stdio: "pipe" })
@@ -128,6 +128,7 @@ export async function pullLatestMain(getCtx: ContextGetter, cwd: string): Promis
             DISCARD,
             "Cancel — stay on the current branch",
         ])
+        let retryCheckout = "git checkout main"
         if (choice === STASH) {
             try {
                 run("git stash push -u -m 'pi auto-stash before switch to main'")
@@ -138,21 +139,16 @@ export async function pullLatestMain(getCtx: ContextGetter, cwd: string): Promis
         } else if (choice === DISCARD) {
             const confirmed = await ctx.ui.confirm(
                 "Discard local changes",
-                "This permanently deletes all local changes, including staged and untracked files. Continue?",
+                "This permanently deletes local edits to tracked files (staged included) and overwrites untracked files that block the switch. Unrelated untracked files are kept. Continue?",
             )
             if (!confirmed) return fail(err)
-            try {
-                run("git reset --hard")
-                run("git clean -fd")
-            } catch (discardErr) {
-                return fail(discardErr)
-            }
+            retryCheckout = "git checkout -f main"
         } else {
             // Cancel, ESC or dismissed dialog
             return fail(err)
         }
         try {
-            run("git checkout main")
+            run(retryCheckout)
         } catch (retryErr) {
             return fail(retryErr)
         }
