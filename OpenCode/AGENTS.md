@@ -87,9 +87,8 @@ Unless the user's request is 100% unambiguous that they want immediate implement
 ### Task ownership
 1. Scan `Backlog` on `main`
 2. For each task, check `gh pr list --state open`
-3. If a matching PR exists with `agent: <someone_else>` → **Skip (Collision)**
+3. If matching PR with `{{AI_AGENT_NAME}}` → **Continue working**
 4. If no matching PR → **Task is available**
-5. If matching PR with `agent: {{AI_AGENT_NAME}}` → **Continue working**
 
 ### Starting a New Task
 1. Create branch: `git checkout -b feat/01_task_name`
@@ -239,8 +238,8 @@ query {
 ```
 
 ### Step 2 — Reply to Individual Comments
-**CRITICAL:** You MUST reply to each individual review comment via its specific `/replies` endpoint. Sign your comments with {{AI_AGENT_NAME}} if you are using {{GITHUB_REVIEWER}}.
-**USE:** gh api with this URL: `https://api.github.com/repos/<owner>/<repo>/pulls/<PR_number>/comments/<comment_id>/replies`
+**CRITICAL:** You MUST reply to each individual review comment via its specific `/replies` endpoint. Sign your comments with {{AI_AGENT_NAME}}.  
+**USE:** gh api with this URL: `https://api.github.com/repos/<owner>/<repo>/pulls/<PR_number>/comments/<comment_id>/replies`  
 
 **Correct Syntax (Form Fields):**
 The `/replies` endpoint expects standard form data. Use `-f body="Text"` directly.
