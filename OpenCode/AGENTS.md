@@ -289,10 +289,3 @@ curl -L -X POST \
 | `gh pr review <pr> -c -b "text"` | Create new inline comment |
 
 ---
-
-# Behaviour
-
-- **Escalation:** After two failed attempts, stop and ask for guidance.
-- **Break Answer Loops:** If repeating the same things, ask for help.
-- **Small Steps:** Max 10 files or 500 lines per commit/PR. Break larger tasks into subtasks.
-- **Build Folder:** Use separate `agent_build/` folder to avoid conflicts.

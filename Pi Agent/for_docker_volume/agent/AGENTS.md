@@ -96,6 +96,7 @@ After applying changes, run the test suite if available:
 - Keep documentation brief and focused on the general workflow, not details easily found in code.
 - Review for task requirements, regressions and important risks. Do not repeatedly expand scope for optional polish or pre-existing issues; leave a code TODO or mention a follow-up in the PR when useful.
 
+
 # Project Conventions
 
 ## Comments and Docstrings
@@ -253,15 +254,6 @@ curl -L -X POST \
 | `curl -X POST .../requested_reviewers -d '{"reviewers":["user"]}'` | Re-request review |
 | `gh pr comment <pr> -b "text"` | General PR comment |
 | `gh pr review <pr> -c -b "text"` | Create new inline comment |
-
----
-
-# Behaviour
-
-- **Escalation:** After two failed attempts, stop and ask for guidance.
-- **Break Answer Loops:** If repeating the same things, ask for help.
-- **Small Steps:** Max 10 files or 500 lines per commit/PR. Break larger tasks into subtasks.
-- **Build Folder:** Use separate `agent_build/` folder to avoid conflicts.
 
 ---
 
