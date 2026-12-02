@@ -40,11 +40,11 @@ Unless the user's request is 100% unambiguous that they want immediate implement
 
 1. **Always check the TODO:** Check for the `TODO.md` file first; if present, read it. If it doesn't exist, create it and inspect the repository structure to understand the stack.
 2. **Context:** If a `TODO.md` exists, read it to understand the current task. If it doesn't, locate the appropriate project files (`.fsproj`, `Program.fs`, `Cargo.toml`, `package.json`, `vite.config.js`, etc.) to understand the project structure based on the technology stack.
-3. **ALWAYS CHECK IF THERE ARE GITHUB PR REVIEW OPENED:** If there are, working on them (fix/correction + reply) is the priority. See the `PR Review workflow` section in `AGENTS.md`.
+3. **ALWAYS CHECK IF THERE ARE GITHUB PR REVIEW OPENED:** If there are, working on them (fix/correction + reply) is the priority. See the `PR Review workflow`.
    - Use command: `gh pr list --state open`
    - Examine each open PR for unresolved review comments
    - Address all review comments before continuing with new feature work
-4. **Plan before Act:** Always propose a plan and get user approval before implementing code or taking actions. See the `Plan before Act` rule in `AGENTS.md`.
+4. **Plan before Act:** Always propose a plan and get user approval before implementing code or taking actions. See the `Plan before Act` rule.
 5. **Project workflow:** Follow the rules in AGENTS.md when you are working on a GitHub repository.
 
 # Small Steps Protocol
