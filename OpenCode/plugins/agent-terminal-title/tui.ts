@@ -6,8 +6,8 @@ const ROUTE_POLL_MS = 1_000
 
 /**
  * Overwrite the TUI terminal title to show the agent name and the session status: running or idle (done).
- * AI_AGENT_NAME environment variable is used for the agent name.  
- *
+ * The session counts as running while it or any of its sub-agent sessions is working.
+ * AI_AGENT_NAME environment variable is used for the agent name.
  */
 export default Plugin.define({
     id: "agent-terminal-title",
@@ -32,20 +32,16 @@ export default Plugin.define({
 
         const refresh = () => {
             const sessionID = activeSessionID()
-            write(sessionID !== undefined && context.data.session.status(sessionID) === "running")
+            const running =
+                sessionID !== undefined && [sessionID, ...context.data.session.family(sessionID)].some((id) => context.data.session.status(id) === "running")
+            write(running)
         }
 
         refresh()
 
-        const stopStatus = context.data.on("session.status", (event) => {
-            if (event.data.sessionID !== activeSessionID()) return
-            write(event.data.status.type !== "idle")
-        })
+        const stopStatus = context.data.on("session.status", refresh)
         const stopViewed = context.data.on("session.viewed", refresh)
-        const stopIdle = context.data.on("session.idle", (event) => {
-            if (event.data.sessionID !== activeSessionID()) return
-            write(false)
-        })
+        const stopIdle = context.data.on("session.idle", refresh)
 
         let lastRouteKey = activeRoute().key
         const routePollTimer = setInterval(() => {
