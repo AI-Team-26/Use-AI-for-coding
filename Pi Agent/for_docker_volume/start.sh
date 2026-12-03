@@ -93,18 +93,11 @@ start_project() {
     #   - the first wait returns early when the trap fires; the second waits for pi to really exit
     #   - || true keeps set -e from killing the menu when pi exits with an error
     #   - SIGHUP (terminal closed) is not trapped: pi keeps running, reattach later
-    #   - bash starts background children with SIGINT/SIGQUIT ignored; the perl
-    #     wrapper resets them to default (real sigaction) so Ctrl+C reaches pi and
-    #     the tools it runs. exec keeps the same PID, so the TERM trap still works.
     if [[ "$USE_PI_EXEC" == true ]]; then
         exec pi --continue
     fi
 
-    perl -MPOSIX -e '
-        POSIX::sigaction(SIGINT,  POSIX::SigAction->new("DEFAULT"));
-        POSIX::sigaction(SIGQUIT, POSIX::SigAction->new("DEFAULT"));
-        exec "pi", "--continue" or die "cannot exec pi: $!";
-    ' < /dev/tty &
+    pi --continue < /dev/tty &
     local pi_pid=$!
     local stopping=false
     trap 'stopping=true; kill -TERM "$pi_pid" 2>/dev/null' TERM
