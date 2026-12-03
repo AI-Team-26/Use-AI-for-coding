@@ -86,8 +86,8 @@ Verify external factual claims against reliable documentation.
 Use the GitHub CLI to leave a PR review signed with your name.
 
 Give each review a sequential number within this PR (shared with other agents).
-Read existing reviews and use your previous highest review number + 1. Edit it if when landed it is a duplicate.
-If you have no numbered review yet, start at 1.
+Read existing reviews and use the highest review number + 1. If when posted it is a duplicate (another agent used the same number) increase it.
+If there is no numbered review yet, start at 1.
 
 Start the review with:
 <verdict> by <agent>
