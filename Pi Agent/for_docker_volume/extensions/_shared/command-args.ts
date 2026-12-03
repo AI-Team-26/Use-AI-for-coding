@@ -23,8 +23,8 @@ export interface ArgParseRules {
     endWord?: string
     /** Error text for a missing or malformed number. */
     usageError: string
-    /** Error text for number 0. */
-    zeroError: string
+    /** Error text for number 0; falls back to `usageError` when the command has no separate text. */
+    zeroError?: string
     /** Command and note shown in the unknown-option hint, e.g. `/feature 10 "-urgent fix"`. */
     dashNoteExample: string
 }
@@ -45,7 +45,7 @@ export function parseCommandArgs(args: string, rules: ArgParseRules): ParsedArgs
     if (!match) return { number: -1, note: undefined, showOnly: false, error: rules.usageError }
 
     const number = rules.number === "integer" ? parseInt(match[1], 10) : parseFloat(match[1])
-    if (number <= 0) return { number: -1, note: undefined, showOnly: false, error: rules.zeroError }
+    if (number <= 0) return { number: -1, note: undefined, showOnly: false, error: rules.zeroError ?? rules.usageError }
 
     let notePart = (match[2] ?? "").trim()
     const flagMatch = notePart.match(/^--?(show|print|dry)(?=\s|$)\s*(.*)$/)

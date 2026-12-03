@@ -14,15 +14,20 @@ export interface PromptEntryData {
     text: string
 }
 
-/** Register the renderer for the prompt entries of `entryType`: dim title, prompt below. */
-export function registerPromptEntry(pi: ExtensionAPI, entryType: string): void {
+/** Handle for one registered entry type: it can only print entries of that type. */
+export interface PromptEntry {
+    /** Print a prompt in the transcript without sending it to the agent. */
+    show(title: string, text: string): void
+}
+
+/**
+ * Register the renderer for the prompt entries of `entryType` (dim title, prompt below)
+ * and return the handle used to print them.
+ */
+export function registerPromptEntry(pi: ExtensionAPI, entryType: string): PromptEntry {
     pi.registerEntryRenderer<PromptEntryData>(entryType, (entry, _options, theme) => {
         if (!entry.data) return undefined
         return new Text(`${theme.fg("dim", entry.data.title)}\n${entry.data.text}`)
     })
-}
-
-/** Print a prompt in the transcript without sending it to the agent. */
-export function appendPromptEntry(pi: ExtensionAPI, entryType: string, title: string, text: string): void {
-    pi.appendEntry<PromptEntryData>(entryType, { title, text })
+    return { show: (title, text) => pi.appendEntry<PromptEntryData>(entryType, { title, text }) }
 }

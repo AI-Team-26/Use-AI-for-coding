@@ -11,7 +11,7 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent"
 import { safeNotify as sharedSafeNotify, createDebug, type NotifyType } from "./_shared/common.ts"
 import { parseCommandArgs, type ArgParseRules } from "./_shared/command-args.ts"
-import { appendPromptEntry, registerPromptEntry } from "./_shared/prompt-entry.ts"
+import { registerPromptEntry } from "./_shared/prompt-entry.ts"
 
 const DEBUG = false
 const EXTENSION = "PR-REVIEW"
@@ -185,7 +185,7 @@ The very last line of your response MUST be exactly:
 }
 
 export default function prExtension(pi: ExtensionAPI) {
-    registerPromptEntry(pi, PROMPT_ENTRY_TYPE)
+    const promptEntry = registerPromptEntry(pi, PROMPT_ENTRY_TYPE)
 
     pi.registerCommand("review", {
         description: "Start a fresh session to review a GitHub PR. Usage: /review <pr-number> [-show|-print|-dry] [optional note]",
@@ -197,9 +197,7 @@ export default function prExtension(pi: ExtensionAPI) {
             // -show: print the prompt in the transcript and change nothing — no session
             // switch, no message to the agent.
             if (showOnly) {
-                appendPromptEntry(
-                    pi,
-                    PROMPT_ENTRY_TYPE,
+                promptEntry.show(
                     `Prompt for /review ${prNumber} (copy it for other tools — not sent to the agent):`,
                     buildReviewPrompt(prNumber, note),
                 )

@@ -71,7 +71,7 @@ import {
 } from "./_shared/common.ts"
 import { createPrWatcher } from "./todo-task/pr-watcher.ts"
 import { parseCommandArgs, type ArgParseRules } from "./_shared/command-args.ts"
-import { appendPromptEntry, registerPromptEntry } from "./_shared/prompt-entry.ts"
+import { registerPromptEntry } from "./_shared/prompt-entry.ts"
 import { resolveOpenPr, switchToPrBranch, viewPr, type PrWorkflowDeps } from "./_shared/pr-workflow.ts"
 
 const EXTENSION = "TODO-TASK"
@@ -387,16 +387,14 @@ export default function todoFeatureExtension(pi: ExtensionAPI) {
     // /feature and /bugfix accept a decimal number (7.2) and the word "end".
     const taskArgRules = (command: "feature" | "bugfix"): ArgParseRules => {
         const usageError = `❌ Usage: /${command} <number> [-show] [optional note]  —  e.g. /${command} 10 or /${command} 10 -show ignore existing PR`
-        return { number: "float", endWord: "end", usageError, zeroError: usageError, dashNoteExample: `/${command} 10 "-urgent fix"` }
+        return { number: "float", endWord: "end", usageError, dashNoteExample: `/${command} 10 "-urgent fix"` }
     }
 
     // -show: print the prompt in the transcript and change nothing — no git, no files,
     // no session switch, no running-task state. Kept apart from startTask so no state
     // write can accidentally run on the print path.
     function showTaskPrompt(type: "feature" | "bug", number: number, note: string | undefined): void {
-        appendPromptEntry(
-            pi,
-            PROMPT_ENTRY_TYPE,
+        promptEntry.show(
             `Prompt for /${type === "feature" ? "feature" : "bugfix"} ${number} (copy it for other tools — not sent to the agent):`,
             buildTaskPrompt(type, number, note),
         )
@@ -517,7 +515,7 @@ export default function todoFeatureExtension(pi: ExtensionAPI) {
 
 // ### Register commands -------------------------------------------------------------------------------------
 
-    registerPromptEntry(pi, PROMPT_ENTRY_TYPE)
+    const promptEntry = registerPromptEntry(pi, PROMPT_ENTRY_TYPE)
 
     pi.registerCommand("feature", {
         description: "Implement a feature from the TODO backlog. Usage: /feature <number> [-show|-print|-dry] [note] or /feature end",
