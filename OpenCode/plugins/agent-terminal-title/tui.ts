@@ -2,12 +2,12 @@ import { Plugin } from "@opencode/plugin/tui"
 
 const RUNNING_ICON = "⏳"
 const IDLE_ICON = "🖐️"
-const ROUTE_POLL_MS = 1_000
+const REFRESH_POLL_MS = 1_000
 
 /**
  * Overwrite the TUI terminal title to show the agent name and the session status: running or idle (done).
- * AI_AGENT_NAME environment variable is used for the agent name.  
- *
+ * The session counts as running while it or any of its sub-agent sessions is working.
+ * AI_AGENT_NAME environment variable is used for the agent name.
  */
 export default Plugin.define({
     id: "agent-terminal-title",
@@ -23,40 +23,30 @@ export default Plugin.define({
             context.renderer.setTerminalTitle(title)
         }
 
-        const activeRoute = () => {
+        const activeSessionID = () => {
             const route = context.ui.router.current()
-            return route.type === "session" ? { key: `session:${route.sessionID}`, sessionID: route.sessionID } : { key: route.type, sessionID: undefined }
+            return route.type === "session" ? route.sessionID : undefined
         }
-
-        const activeSessionID = () => activeRoute().sessionID
 
         const refresh = () => {
             const sessionID = activeSessionID()
-            write(sessionID !== undefined && context.data.session.status(sessionID) === "running")
+            // The viewed session is listed explicitly because family() misses it until its first sync completes.
+            const running =
+                sessionID !== undefined && [sessionID, ...context.data.session.family(sessionID)].some((id) => context.data.session.status(id) === "running")
+            write(running)
         }
 
         refresh()
 
-        const stopStatus = context.data.on("session.status", (event) => {
-            if (event.data.sessionID !== activeSessionID()) return
-            write(event.data.status.type !== "idle")
-        })
+        const stopStatus = context.data.on("session.status", refresh)
         const stopViewed = context.data.on("session.viewed", refresh)
-        const stopIdle = context.data.on("session.idle", (event) => {
-            if (event.data.sessionID !== activeSessionID()) return
-            write(false)
-        })
+        const stopIdle = context.data.on("session.idle", refresh)
 
-        let lastRouteKey = activeRoute().key
-        const routePollTimer = setInterval(() => {
-            const { key } = activeRoute()
-            if (key === lastRouteKey) return
-            lastRouteKey = key
-            refresh()
-        }, ROUTE_POLL_MS)
+        // Polling heals any missed event and sessions not yet registered in the client store.
+        const refreshTimer = setInterval(refresh, REFRESH_POLL_MS)
 
         return () => {
-            clearInterval(routePollTimer)
+            clearInterval(refreshTimer)
             stopStatus()
             stopViewed()
             stopIdle()
