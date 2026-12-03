@@ -42,6 +42,10 @@ export default Plugin.define({
         const stopStatus = context.data.on("session.status", refresh)
         const stopViewed = context.data.on("session.viewed", refresh)
         const stopIdle = context.data.on("session.idle", refresh)
+        // The client store fills session.status() from the execution events, so refresh on those too.
+        const stopExecution = (["session.execution.started", "session.execution.succeeded", "session.execution.failed", "session.execution.interrupted"] as const).map(
+            (type) => context.data.on(type, refresh),
+        )
 
         let lastRouteKey = activeRoute().key
         const routePollTimer = setInterval(() => {
@@ -56,6 +60,7 @@ export default Plugin.define({
             stopStatus()
             stopViewed()
             stopIdle()
+            stopExecution.forEach((stop) => stop())
             lastTitle = undefined
             if (!context.renderer.isDestroyed) context.renderer.setTerminalTitle("")
         }

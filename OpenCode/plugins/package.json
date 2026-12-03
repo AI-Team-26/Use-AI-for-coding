@@ -1,7 +1,8 @@
 {
   "private": true,
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node agent-terminal-title/tui.test.mjs"
   },
   "devDependencies": {
     "@opencode/plugin": "^2.2.6",
