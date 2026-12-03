@@ -180,6 +180,7 @@
   Don't remove this feature from TODO in the PR.
 
 ## DONE (latest tasks completed)
+- Fix 105 [fix/105_quit_back_to_menu]: `/quit` returns to the project menu instead of stopping the container; `USE_PI_EXEC=true` in start.sh restores the old exec behaviour; docker stop still shuts pi down cleanly
 - Feature 78 [feat/78_checkout_blocked_main]: `pullLatestMain` asks once (stash / discard / cancel) when local changes block `git checkout main`, then retries; `/feature` no longer stops on a dirty tree
 - Feature 103 [feat/103_review_show_prompt]: `/review N -show` (also `-print`/`-dry`) prints the review prompt in the transcript and starts nothing; the prompt text lives in one `buildReviewPrompt()` so printed and injected prompts cannot diverge
 - Feature 63 [feat/63_default_token_non_git]: `select_project` sets the agent account PAT as default GITHUB_TOKEN at menu start, so gh works in non-GIT folders too; selecting a repo still switches to its owner PAT
