@@ -1,7 +1,8 @@
 // Behavior test for the terminal-title plugin: runs the real tui.ts against a fake host context
 // and checks which icon (running / idle) it writes for main-session and sub-agent activity.
-// Run with: node tui.test.mjs (Node 22.15+; the @opencode/plugin/tui import is stubbed because
-// the real package only loads inside the OpenCode TUI host).
+// Run with: node tui.test.mjs (Node 22.18+ or 23.6+, where TypeScript type stripping is on by
+// default; the @opencode/plugin/tui import is stubbed because the real package only loads
+// inside the OpenCode TUI host).
 import { registerHooks } from "node:module"
 
 const stubUrl = "data:text/javascript," + encodeURIComponent("export const Plugin = { define: (config) => config }")
@@ -72,25 +73,22 @@ process.env.AI_AGENT_NAME = "Tester"
     check("parent running shows running", t.titles.at(-1), "⏳ Tester")
 }
 
-// Execution events (the ones that fill the client status store) also refresh the icon.
+// Subscribed events refresh the icon immediately, without waiting for the poll.
 {
     const t = makeContext()
     t.setRoute({ type: "session", sessionID: "parent" })
     t.families.set("parent", ["parent", "child"])
-    plugin.setup(t.ctx)
+    const teardown = plugin.setup(t.ctx)
     check("starts idle", t.titles.at(-1), "🖐️ Tester")
 
     t.statuses.set("child", "running")
-    t.emit("session.execution.started", "child")
-    check("execution.started for sub-agent shows running", t.titles.at(-1), "⏳ Tester")
+    t.emit("session.status", "child")
+    check("session.status for sub-agent shows running", t.titles.at(-1), "⏳ Tester")
 
-    for (const end of ["session.execution.succeeded", "session.execution.failed", "session.execution.interrupted"]) {
-        t.statuses.set("child", "running")
-        t.emit("session.execution.started", "child")
-        t.statuses.set("child", "idle")
-        t.emit(end, "child")
-        check(`${end} for sub-agent shows idle`, t.titles.at(-1), "🖐️ Tester")
-    }
+    t.statuses.set("child", "idle")
+    t.emit("session.idle", "child")
+    check("session.idle for sub-agent shows idle", t.titles.at(-1), "🖐️ Tester")
+    teardown()
 }
 
 // Unrelated session events do not change the icon.
@@ -101,7 +99,7 @@ process.env.AI_AGENT_NAME = "Tester"
     t.statuses.set("other", "running")
     plugin.setup(t.ctx)
     t.emit("session.status", "other")
-    t.emit("session.execution.started", "other")
+    t.emit("session.idle", "other")
     check("unrelated session keeps idle", t.titles.at(-1), "🖐️ Tester")
 }
 
@@ -119,6 +117,19 @@ process.env.AI_AGENT_NAME = "Tester"
     const t = makeContext()
     plugin.setup(t.ctx)
     check("home route idle", t.titles.at(-1), "🖐️ Tester")
+}
+
+// The 1-second poll refreshes the icon even when no event arrives.
+{
+    const t = makeContext()
+    t.setRoute({ type: "session", sessionID: "parent" })
+    t.families.set("parent", ["parent", "child"])
+    const teardown = plugin.setup(t.ctx)
+    check("poll starts idle", t.titles.at(-1), "🖐️ Tester")
+    t.statuses.set("child", "running")
+    await new Promise((resolve) => setTimeout(resolve, 1_100))
+    check("poll picks up sub-agent without event", t.titles.at(-1), "⏳ Tester")
+    teardown()
 }
 
 process.exit(failures ? 1 : 0)
