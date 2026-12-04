@@ -54,11 +54,11 @@ feature gets a small review.
 ## 1. Pick the review depth first
 
 - No numbered review yet: review the whole diff.
-- Earlier reviews exist: review only `git diff <last reviewed commit>..HEAD`,
+- Earlier reviews exist: review only "git diff <last reviewed commit>..HEAD",
   plus one check that the earlier fixes did not break something. Do not
   re-review untouched code.
 
-Read the PR description, the task in `TODO.md`, and every earlier review
+Read the PR description, the task in TODO.md, and every earlier review
 before judging anything. A point an earlier review already settled is closed.
 Do not raise it again in new words unless is blocking.
 
@@ -116,11 +116,11 @@ Post at most two non-blocking findings. Post every blocking one.
 
 Signed with your name. Number it: highest existing review number + 1.
 
-```
+Start the review with:
 <verdict> by <agent>
 Review <number>
-```
 
+Then:
 - Short **Design assessment** first: are responsibilities, state model and
   boundaries suitable? What is the main concern, or why is the approach fine?
   Name the limits of the assessment.
