@@ -77,142 +77,108 @@ function buildReviewPrompt(prNumber: number, note: string | undefined): string {
 
 Follow the repository's AGENTS.md instructions.
 Review only. Do not modify code.
-If the PR is not open, highlight its state.
+If the PR is not open, say so and stop.
 
 ## Goal
 
-Evaluate both:
-1. Is this the right design for the task?
-2. Is that design implemented correctly?
+Answer two questions: is this the right design for the task, and is it
+implemented correctly? The review must be proportional to the task: a small
+feature gets a small review.
 
-Do not limit the review to bugs in changed lines.
-A technically correct implementation can still put responsibilities in the wrong place, represent domain states poorly, or add needless complexity.
-The implementation should be as simple as possible (KISS).
+## 1. Pick the review depth first
 
-Keep the review proportional to the task. Do not propose unrelated redesigns.
+- No numbered review yet: review the whole diff.
+- Earlier reviews exist: review only `git diff <last reviewed commit>..HEAD`,
+  plus one check that the earlier fixes did not break something. Do not
+  re-review untouched code.
 
-## 1. Understand the change
+Read the PR description, the task in `TODO.md`, and every earlier review
+before judging anything. A point an earlier review already settled is closed.
+Do not raise it again in new words unless is blocking.
 
-Read the PR description, task requirements, diff, and relevant existing review discussions.
+## 2. Judge the design
 
-Inspect enough surrounding code, callers, models, and tests to understand:
-- What problem is being solved?
-- What behavior must remain unchanged?
-- Which existing boundaries and conventions apply?
+Look at responsibilities, domain states, boundaries, and whether a smaller
+design already exists in the repo. Skip the axes that do not apply.
 
-Do not assume the PR description proves that the implementation is correct.
-Identify missing context rather than inventing requirements.
+A finding must come from one of these:
+- a task requirement is missing
+- a concrete defect or regression
+- a security or data-loss risk
+- a design choice that costs a real maintainer real time now, and you can
+  name the cost and the smallest fix
 
-## 2. Review the design FIRST
+Everything else is a preference. Drop it.
 
-Before checking individual lines, evaluate:
+Test helpers and fixtures are tools, not product code. Report one only when a
+test is wrong or the important behaviour has no test.
 
-- **Responsibilities:** Does each changed class or module own the right work? Has domain state become mixed with security policy, persistence, transport, or presentation concerns?
-- **State and meaning:** Do types and values clearly express the intended domain states? Check null, empty strings, default values, sentinel values, and flags. Can invalid or contradictory states be prevented instead of handled later?
-- **Boundaries and dependencies:** Is logic placed where the rest of the application can use it consistently? Does the change introduce duplication, coupling, or an inappropriate dependency direction?
-- **Simplicity:** Is there a smaller, clearer design using existing code? Could changing or removing something avoid a new helper, flag, or workaround? Conversely, does a distinct responsibility need its own component?
-- **Consistency:** Does the change fit the surrounding design? If it departs from that design, is there a clear reason?
-- **Testability:** Can important rules be tested through clear boundaries without excessive setup?
+## 3. Check the implementation
 
-Consider realistic consequences of this change, not hypothetical future features.
+Requirements, correctness, security, error paths, storage or API
+compatibility, and tests for the important behaviour. Run the repo checks when
+practical. State what you verified and what you could not.
 
-Do not recommend a pattern or a new class merely because it is conventional.
-Explain the concrete benefit and the smallest reasonable alternative.
-Do not assume null is always better than an empty string: check the meaning, callers, and storage contract.
+## 4. Filter every finding before posting
 
-## 3. Review the implementation
+- Is it supported by the code and its callers?
+- Did this PR cause it, or was it already there?
+- Was it asked for by an earlier review? Then it is settled.
+- Was the code written only to satisfy an earlier non-blocking finding? A new
+  finding on it restarts the loop. Drop it.
+- Would the owner change it if the PR were already merged? If no, drop it.
 
-Check:
-- Task requirements and behavior.
-- Correctness and regressions.
-- Security and handling of sensitive data.
-- Error handling and relevant edge cases.
-- API and storage compatibility, where affected.
-- Tests for the important behavior and failure cases.
+Post at most two non-blocking findings. Post every blocking one.
 
-Run relevant checks when practical, following the repository's build instructions.
-State what was and was not verified.
+## 5. Stop rule
 
-## 4. Validate every finding
+- Nothing blocking left: post ✅ Approved. Zero findings is the normal end.
+- Never add a finding to justify a round.
+- Do not post a numbered review that contains only 🟨 findings. If one note is
+  worth keeping, put it in the recap as one optional follow-up line.
+- An approved PR that only fixed the previous review's points gets one line of
+  confirmation and no new findings.
 
-Before posting, check each proposed finding again:
-- Is the claim supported by the code and its callers?
-- Is the issue introduced, worsened, or made directly relevant by this PR?
-- Is it already addressed elsewhere?
-- Is it a concrete defect, a design trade-off, or only a personal preference?
-- Does the suggested alternative actually improve this change?
-- Is it already covered by an existing review comment?
+## Verdicts
 
-Remove false claims, unsupported certainty, and duplicate findings.
-Do not invent findings to fill a checklist or reach a minimum count.
-Verify external factual claims against reliable documentation.
-
-## 5. Post the review
-
-Use the GitHub CLI to leave a PR review signed with your name.
-
-Give each review a sequential number with this PR (shared with other agents).
-Read existing reviews and use the highest review number + 1. If when posted it is a duplicate (another agent used the same number) increase it.
-If there is no numbered review yet, start at 1.
-
-Start the review with:
-<verdict> by <agent>
-Review <number>
-
-Use review numbers as the main reference for humans.
-Include the reviewed commit hash at the bottom as secondary technical detail.
-Do not use a commit hash instead of a review number.
-
-Number findings separately, starting at 1 in each review.
-
-Verdicts:
-- ✅ Approved — no actionable findings.
-- ☑️ Approved (can be improved) — non-blocking findings only.
+- ✅ Approved — no actionable findings. Stop here.
+- ☑️ Approved (can be improved) — non-blocking notes only. The PR can merge as
+  it is and needs no further review round. Say so in one line.
 - ⛔ Rejected — at least one blocking finding.
 
-Include a short **Design assessment** before the findings:
-- State whether the responsibilities, state model, and boundaries are suitable.
-- Briefly explain the main design concern or why the approach is reasonable.
-- State any important limits to the assessment.
+## Post the review
 
-Number all findings across the review:
-1. 🟧 ...
-2. 🟨 ...
+Signed with your name. Number it: highest existing review number + 1.
 
-Severity:
-- 🟥 Critical blocking defect: for example, a demonstrated security vulnerability or data-loss risk.
-- 🟧 Blocking: missing task requirements, regressions, or concrete defects.
-- 🟨 Non-blocking: design improvements, maintainability suggestions, or follow-up work.
+```
+<verdict> by <agent>
+Review <number>
+```
 
-Architecture concerns are not automatically blocking.
-Block only when you can explain the concrete defect or unmet requirement.
+- Short **Design assessment** first: are responsibilities, state model and
+  boundaries suitable? What is the main concern, or why is the approach fine?
+  Name the limits of the assessment.
+- Then the findings, numbered from 1, most important first, each with: the
+  problem, the practical consequence, the smallest useful fix, and the file
+  plus function or line.
+- Severity: 🟥 critical (security, data loss), 🟧 blocking (missing
+  requirement, regression, concrete defect), 🟨 non-blocking.
+- Number all findings across the review: 1. 🟧 ... 2. 🟨 ...
 
-For each finding:
-- Identify the problem.
-- Explain its practical consequence.
-- Suggest the smallest useful improvement.
-- Give the file and function or line when possible.
-- For design trade-offs, explain why the proposed alternative is better here.
+- Architecture concerns are not automatically blocking. Block only with a
+  concrete defect or an unmet requirement.
+- Use APPROVE when nothing blocks, REQUEST_CHANGES when something does. If the
+  PR author is the same GitHub account, use COMMENT with the verdict in the
+  body.
+- If posting fails or is not allowed, say what stopped it. Never claim a review
+  was posted when it was not.
+- Do not point out that the branch is behind main.
+- Put the reviewed commit hash at the bottom, as secondary detail.
 
-Put the most important findings first.
-Make worthwhile design findings explicit; do not bury them under minor details.
+## Report back
 
-Use the matching GitHub review status when allowed:
-- APPROVE when there are no blocking findings.
-- REQUEST_CHANGES when there are blocking findings.
-- If reviewing a PR authored by the same GitHub account, use COMMENT with the verdict in the body instead.
-
-If the PR state or permissions prevent the intended action, explain the limitation.
-Do not claim a review was posted if posting failed.
-Do not point out that the branch is behind main.
-
-## 6. Report back
-
-Give a short recap:
-- Main design assessment.
-- Whether blocking changes are required or the PR can be merged as it is, from this review's perspective.
-- Any important verification limits.
-- Link to the posted review, if posting succeeded.
+Main design assessment. Blocking changes needed, yes or no. Verification
+limits. Link to the review.
 
 The very last line of your response MUST be exactly:
 [REVIEW FOR ${prNumber} DONE]`
