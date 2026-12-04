@@ -2,34 +2,10 @@
 
 ## Backlog
 
-- Feature 74 | todo-task / pr-review: extract shared helpers into `_shared/` (from PR #129 review)
-  Two independent subtasks, each a mechanical PR with zero behaviour change. Keep the modules under `_shared/`
-  (deployed by `containers_setup.sh`), never in the extensions root where Pi loads them.
-  - a) Shared argument parser + prompt entry. `parseCommandArgs` (`todo-task.ts`) and `parseReviewArgs`
-    (`pr-review.ts`) share the same flag/quote/dash rules; a common helper must parametrize the differences
-    (float vs integer number, the `"end"` special case, the usage/error strings). Both callers return on `error`
-    before reading the number, so the error-path number needs no parameter: use `-1`; `0` stays reserved for `end`.
-    `PROMPT_ENTRY_TYPE`, `PromptEntryData`, the `registerEntryRenderer` callback and the `appendEntry` print path
-    are duplicated in both files (only the type string and title differ)
-    → a small `_shared/prompt-entry.ts` taking the entry type at registration; title and text are passed at each append.
-    `pr-review.v1.ts` (`/review-v1`) is out of scope: its parser predates the flag rules, so migrating it would
-    change behaviour — delete the file separately or leave it untouched.
-  - b) PR workflow. Move `resolveOpenPr` and `switchToPrBranch` from `todo-task.ts` into `_shared/pr-workflow.ts`,
-    passing the notify callback and the extension name (for the `console.error` prefix) as parameters,
-    the same way `PrWatcherDeps` does. `PrView` stays in `todo-task/pr-watcher.ts`, its only consumer; drop the
-    unused `PrView` import in `todo-task.ts`. Replace the two local `viewPr` wrappers (`todo-task.ts`,
-    `todo-task/pr-watcher.ts`) with one exported generic helper in `_shared/pr-workflow.ts`:
-    `viewPr<T>(cwd, ref, fields, { notify, extension })`, keeping the parse-error message and prefix once
-    (generic because `_shared/` must not import `PrView` from `todo-task/`). All three call sites use it, each
-    keeping its own field list: `resolveOpenPr` (`"number,state,title,headRefName,url"`), the `[PR N CREATED]`
-    handler (`"number,state,url"`), and the watcher poll (`PR_FIELDS`). Make `onParseError` required in
-    `_shared/github.ts.viewPr` and delete its `console.error` fallback — after this every caller passes one.
-  The sender fallback that remains in `todo-task.ts` (`MessageSender`, `messageSender`, `activePi`, ~25 lines)
-  stays there: it reads and resets state that lives in that file on session replacement, so it cannot move
-  without redesigning that state.
-  While moving `switchToPrBranch`, also unify the stash-and-continue recovery: `switchToPrBranch` and
-  `pullLatestMain` (`_shared/common.ts`) both run `git stash push -u -m …` and the same "Changes stashed —
-  run git stash pop" notify (from PR #202 review); extract one shared stash-and-notify helper for both.
+- Feature 74 | _shared: one stash-and-notify helper for both dirty-tree flows (from PR #202 review)
+  `switchToPrBranch` (`_shared/pr-workflow.ts`) and `pullLatestMain` (`_shared/common.ts`) both run
+  `git stash push -u -m …` and the same "Changes stashed — run git stash pop" notify: extract one shared
+  stash-and-notify helper for both.
 
 - Feature 80 | pr-review.ts: A/B switch between single-comment and multi-comment reviews (`PR_REVIEW_MODE`)
 
@@ -180,6 +156,7 @@
   Don't remove this feature from TODO in the PR.
 
 ## DONE (latest tasks completed)
+- Feature 74 [feat/74a_shared_arg_parser]: `_shared/command-args.ts` parses `/feature`, `/bugfix` and `/review` arguments with per-command rules; `_shared/prompt-entry.ts` holds the `-show` transcript entry; `_shared/pr-workflow.ts` holds `resolveOpenPr`, `switchToPrBranch` and the one `viewPr` helper
 - Fix 105 [fix/105_quit_back_to_menu]: `/quit` returns to the project menu instead of stopping the container; `USE_PI_EXEC=true` in start.sh restores the old exec behaviour; docker stop still shuts pi down cleanly
 - Feature 78 [feat/78_checkout_blocked_main]: `pullLatestMain` asks once (stash / discard / cancel) when local changes block `git checkout main`, then retries; `/feature` no longer stops on a dirty tree
 - Feature 103 [feat/103_review_show_prompt]: `/review N -show` (also `-print`/`-dry`) prints the review prompt in the transcript and starts nothing; the prompt text lives in one `buildReviewPrompt()` so printed and injected prompts cannot diverge
