@@ -13,12 +13,12 @@ marked with ~ where the number moves between runs. Prices are rough used prices 
 | Ryzen 5 3600X    |     | AM4     | Zen 2       | 2019 |  6 / 12 |   18,108 |    2,645 | Zen 2 at 95 W. A 5600 is faster, cooler and cheaper.               |
 | Ryzen 7 3700X    |     | AM4     | Zen 2       | 2019 |  8 / 16 |   22,372 |    2,654 | Zen 2 at 65 W. A 5800X beats it for similar money.                 |
 | Ryzen 7 3800X    |     | AM4     | Zen 2       | 2019 |  8 / 16 |   22,942 |    2,709 | Zen 2. A 5800X beats it for similar money.                         |
+| Ryzen 9 3950X    |     | AM4     | Zen 2       | 2019 | 16 / 32 |   38,389 |    2,701 | 16 cores for compiles. Single thread barely above a 5600X.         |
 | ---------------- | --- | ------- | ----------- | ---- | ------- | -------- | -------- | ------------------------------------------------------------------ |
 | Ryzen 5 5600     |     | AM4     | Zen 3       | 2022 |  6 / 12 |   21,489 |    3,254 | A 5600X with slightly lower clocks, for less money.                |
 | Ryzen 5 5600X    | 🔥  | AM4     | Zen 3       | 2020 |  6 / 12 |   21,820 |    3,366 | Best balance of watts and speed on AM4.                            |
 | Ryzen 7 5700X3D  |     | AM4     | Zen 3       | 2024 |  8 / 16 |   26,307 |    2,969 | 96 MB L3 helps games, not llama.cpp. Low clocks.                   |
 | Ryzen 7 5800X    | 👌  | AM4     | Zen 3       | 2020 |  8 / 16 |   27,649 |    3,449 | About 27% more multi-core than a 5600X, at 105 W.                  |
-| Ryzen 9 3950X    |     | AM4     | Zen 2       | 2019 | 16 / 32 |   38,389 |    2,701 | 16 cores for compiles. Single thread barely above a 5600X.         |
 | Ryzen 9 5950X    |     | AM4     | Zen 3       | 2020 | 16 / 32 |   45,228 |    3,476 | Fastest AM4 drop-in. Overkill for coding and inference.            |
 | ---------------- | --- | ------- | ----------- | ---- | ------- | -------- | -------- | ------------------------------------------------------------------ |
 | Ryzen 5 7600     |     | AM5     | Zen 4       | 2023 |  6 / 12 |  ~26,300 |    3,907 | The 7600X with a 65 W limit and a cooler in the box.               |
