@@ -5,23 +5,24 @@ marked with ~ where the number moves between runs. Prices are rough used prices 
 
 ## Speed
 
-| CPU              |       | Socket    | Year   |   Cores / threads |   CPU Mark |   1-thread | Notes                                                              |
-| ---------------- | ----- | --------- | ------ | ----------------: | ---------: | ---------: | ------------------------------------------------------------------ |
-| i7-3770S         |       | LGA1155   | 2012   |             4 / 8 |      6,411 |      2,038 | Current CPU. No AVX2, so CPU inference takes the slow code path.   |
-| i7-9700K         |       | LGA1151   | 2018   |             8 / 8 |     14,397 |      2,856 | No hyper-threading, so 8 threads only.                             |
-| i9-9900K         |       | LGA1151   | 2018   |            8 / 16 |    ~18,200 |      2,907 | Newest CPU a Z390 board takes. Runs hot.                           |
-| Ryzen 7 3700X    |       | AM4       | 2019   |            8 / 16 |     22,372 |      2,654 | Zen 2 at 65 W. A 5800X beats it for similar money.                 |
-| Ryzen 7 3800X    |       | AM4       | 2019   |            8 / 16 |     22,942 |      2,709 | Zen 2. A 5800X beats it for similar money.                         |
-| ---------------- | ----- | --------- | ------ | ----------------- | ---------- | ---------- | ------------------------------------------------------------------ |
-| Ryzen 5 5600     |       | AM4       | 2022   |            6 / 12 |     21,489 |      3,254 | A 5600X with slightly lower clocks, for less money.                |
-| Ryzen 5 5600X    | 🔥    | AM4       | 2020   |            6 / 12 |     21,820 |      3,366 | Best balance of watts and speed on AM4.                            |
-| Ryzen 7 5700X3D  |       | AM4       | 2024   |            8 / 16 |     26,307 |      2,969 | 96 MB L3 helps games, not llama.cpp. Low clocks.                   |
-| Ryzen 7 5800X    | 👌    | AM4       | 2020   |            8 / 16 |     27,649 |      3,449 | About 27% more multi-core than a 5600X, at 105 W.                  |
-| Ryzen 9 3950X    |       | AM4       | 2019   |           16 / 32 |     38,389 |      2,701 | 16 cores for compiles. Single thread barely above a 5600X.         |
-| Ryzen 9 5950X    |       | AM4       | 2020   |           16 / 32 |     45,228 |      3,476 | Fastest AM4 drop-in. Overkill for coding and inference.            |
-| ---------------- | ----- | --------- | ------ | ----------------- | ---------- | ---------- | ------------------------------------------------------------------ |
-| Ryzen 5 7600     |       | AM5       | 2023   |            6 / 12 |    ~26,300 |      3,907 | The 7600X with a 65 W limit and a cooler in the box.               |
-| Ryzen 5 7600X    |       | AM5       | 2022   |            6 / 12 |     28,252 |      4,127 | Best single thread here. Hits 95 C by design.                      |
+| CPU              |       | Socket    | Arch        | Year   |   Cores / threads |   CPU Mark |   1-thread | Notes                                                              |
+| ---------------- | ----- | --------- | ----------- | ------ | ----------------: | ---------: | ---------: | ------------------------------------------------------------------ |
+| i7-3770S         |       | LGA1155   | Ivy Bridge  | 2012   |             4 / 8 |      6,411 |      2,038 | Current CPU. No AVX2, so CPU inference takes the slow code path.   |
+| i7-9700K         |       | LGA1151   | Coffee Lake | 2018   |             8 / 8 |     14,397 |      2,856 | No hyper-threading, so 8 threads only.                             |
+| i9-9900K         |       | LGA1151   | Coffee Lake | 2018   |            8 / 16 |    ~18,200 |      2,907 | Newest CPU a Z390 board takes. Runs hot.                           |
+| Ryzen 5 3600X    |       | AM4       | Zen 2       | 2019   |            6 / 12 |     18,108 |      2,645 | Zen 2 at 95 W. A 5600 is faster, cooler and cheaper.               |
+| Ryzen 7 3700X    |       | AM4       | Zen 2       | 2019   |            8 / 16 |     22,372 |      2,654 | Zen 2 at 65 W. A 5800X beats it for similar money.                 |
+| Ryzen 7 3800X    |       | AM4       | Zen 2       | 2019   |            8 / 16 |     22,942 |      2,709 | Zen 2. A 5800X beats it for similar money.                         |
+| ---------------- | ----- | --------- | ----------- | ------ | ----------------- | ---------- | ---------- | ------------------------------------------------------------------ |
+| Ryzen 5 5600     |       | AM4       | Zen 3       | 2022   |            6 / 12 |     21,489 |      3,254 | A 5600X with slightly lower clocks, for less money.                |
+| Ryzen 5 5600X    | 🔥    | AM4       | Zen 3       | 2020   |            6 / 12 |     21,820 |      3,366 | Best balance of watts and speed on AM4.                            |
+| Ryzen 7 5700X3D  |       | AM4       | Zen 3       | 2024   |            8 / 16 |     26,307 |      2,969 | 96 MB L3 helps games, not llama.cpp. Low clocks.                   |
+| Ryzen 7 5800X    | 👌    | AM4       | Zen 3       | 2020   |            8 / 16 |     27,649 |      3,449 | About 27% more multi-core than a 5600X, at 105 W.                  |
+| Ryzen 9 3950X    |       | AM4       | Zen 2       | 2019   |           16 / 32 |     38,389 |      2,701 | 16 cores for compiles. Single thread barely above a 5600X.         |
+| Ryzen 9 5950X    |       | AM4       | Zen 3       | 2020   |           16 / 32 |     45,228 |      3,476 | Fastest AM4 drop-in. Overkill for coding and inference.            |
+| ---------------- | ----- | --------- | ----------- | ------ | ----------------- | ---------- | ---------- | ------------------------------------------------------------------ |
+| Ryzen 5 7600     |       | AM5       | Zen 4       | 2023   |            6 / 12 |    ~26,300 |      3,907 | The 7600X with a 65 W limit and a cooler in the box.               |
+| Ryzen 5 7600X    |       | AM5       | Zen 4       | 2022   |            6 / 12 |     28,252 |      4,127 | Best single thread here. Hits 95 C by design.                      |
 
 5600X is maybe teh best because is low power and has the same chip of 5700X and 9559X that support 4 slot of RAM at max speed (3600 MT/s).
 
@@ -45,6 +46,7 @@ marked with ~ where the number moves between runs. Prices are rough used prices 
 | i7-3770S        |  65 W |          |      ~50-60 W | none            |    ~30 EUR |
 | i7-9700K        |  95 W | PL2 open |    ~120-140 W | PL1/PL2 in BIOS |    ~90 EUR |
 | i9-9900K        |  95 W | PL2 open |    ~150-180 W | PL1/PL2 in BIOS |   ~160 EUR |
+| Ryzen 5 3600X   |  95 W |    128 W |     ~90-110 W | 65 W (88 W PPT) |    ~50 EUR |
 | Ryzen 7 3700X   |  65 W |     88 W |      ~75-90 W | 45 W (61 W PPT) |    ~70 EUR |
 | Ryzen 7 3800X   | 105 W |    142 W |    ~120-140 W | 65 W (88 W PPT) |   ~100 EUR |
 | Ryzen 5 5600    |  65 W |     88 W |      ~70-85 W | 45 W (61 W PPT) |    ~60 EUR |
@@ -60,7 +62,7 @@ marked with ~ where the number moves between runs. Prices are rough used prices 
 
 - **TDP** is a cooling number, not a consumption number. A 65 W part can draw more than 65 W for a while.
 - **PPT** (AMD) is the real package power limit. Every AMD part has one, and it always sits above the TDP:
-  65 W TDP means 88 W PPT, 105 W TDP means 142 W PPT.
+  65 W TDP means 88 W PPT, 95 W TDP means 128 W PPT, 105 W TDP means 142 W PPT.
 - **PL1 / PL2** (Intel) are the long-term and short-term limits. **PL2 open** means the board ignores the
   short-term limit, so a 95 W chip like the 9700K or 9900K holds 120-180 W for minutes, not seconds, as long
   as the cooler can take it. That is why these two need a real cooler and a case with airflow.
@@ -89,6 +91,7 @@ CPU Mark divided by all-core watts. Higher is better.
 | Ryzen 7 5700X3D | ~250         |
 | Ryzen 7 5800X   | ~225         |
 | Ryzen 7 3800X   | ~190         |
+| Ryzen 5 3600X   | ~180         |
 | i7-3770S        | ~115         |
 | i7-9700K        | ~110         |
 | i9-9900K        | ~110         |
