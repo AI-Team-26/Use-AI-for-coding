@@ -10,7 +10,9 @@ marked with ~ where the number moves between runs. Prices are rough used prices 
 | i7-3770S        |     | LGA1155 | 2012 |           4 / 8 |    6,411 |    2,038 | Current CPU. No AVX2, so CPU inference takes the slow code path. |
 | i7-9700K        |     | LGA1151 | 2018 |           8 / 8 |   14,397 |    2,856 | No hyper-threading, so 8 threads only.                           |
 | i9-9900K        |     | LGA1151 | 2018 |          8 / 16 |  ~18,200 |    2,907 | Newest CPU a Z390 board takes. Runs hot.                         |
+| Ryzen 7 3700X   |     | AM4     | 2019 |          8 / 16 |   22,372 |    2,654 | Zen 2 at 65 W. A 5800X beats it for similar money.               |
 | Ryzen 7 3800X   |     | AM4     | 2019 |          8 / 16 |   22,942 |    2,709 | Zen 2. A 5800X beats it for similar money.                       |
+| Ryzen 5 5600    |     | AM4     | 2022 |          6 / 12 |   21,489 |    3,254 | A 5600X with slightly lower clocks, for less money.              |
 | Ryzen 5 5600X   | 🔥  | AM4     | 2020 |          6 / 12 |   21,820 |    3,366 | Best balance of watts and speed on AM4.                          |
 | Ryzen 7 5700X3D |     | AM4     | 2024 |          8 / 16 |   26,307 |    2,969 | 96 MB L3 helps games, not llama.cpp. Low clocks.                 |
 | Ryzen 5 7600    |     | AM5     | 2023 |          6 / 12 |  ~26,300 |    3,907 | The 7600X with a 65 W limit and a cooler in the box.             |
@@ -21,6 +23,19 @@ marked with ~ where the number moves between runs. Prices are rough used prices 
 
 5600X is maybe teh best because is low power and has the same chip of 5700X and 9559X that support 4 slot of RAM at max speed (3600 MT/s).
 
+**3700X vs 5600, for two GPUs and 4 RAM sticks**
+
+- **PCIe: no difference.** Both are full PCIe 4.0 chips with the same 24 CPU lanes. The slot layout comes
+  from the board: on the MSI X570 Gaming Plus the second card runs at 4.0 x4 from the chipset (~7.9 GB/s)
+  with either CPU. Trap when buying: the **5600G** and **5500** are APU silicon with only PCIe **3.0** —
+  the plain 5600 is fine, check the exact name.
+- **4 RAM sticks: the 3700X is the weaker one.** 4 sticks still run dual channel (2 per channel), but the
+  memory controller differs. Zen 2 (3700X) often cannot hold 3600 MT/s with 4 sticks, especially dual-rank
+  ones (most 16 GB sticks): expect ~2933-3200. Zen 3 (5600, same I/O die as 5600X/5800X) usually holds
+  3600 MT/s with 4 single-rank sticks; 4 dual-rank may need ~3200-3466.
+- This matters when weights run in RAM (hybrid offload, MoE experts): token speed follows RAM bandwidth,
+  and 2933 instead of 3600 MT/s costs ~19%.
+
 ## Power, cooling, price
 
 | CPU             |   TDP |      PPT | All-core draw | ECO mode        | Used price |
@@ -28,7 +43,9 @@ marked with ~ where the number moves between runs. Prices are rough used prices 
 | i7-3770S        |  65 W |          |      ~50-60 W | none            |    ~30 EUR |
 | i7-9700K        |  95 W | PL2 open |    ~120-140 W | PL1/PL2 in BIOS |    ~90 EUR |
 | i9-9900K        |  95 W | PL2 open |    ~150-180 W | PL1/PL2 in BIOS |   ~160 EUR |
+| Ryzen 7 3700X   |  65 W |     88 W |      ~75-90 W | 45 W (61 W PPT) |    ~70 EUR |
 | Ryzen 7 3800X   | 105 W |    142 W |    ~120-140 W | 65 W (88 W PPT) |   ~100 EUR |
+| Ryzen 5 5600    |  65 W |     88 W |      ~70-85 W | 45 W (61 W PPT) |    ~60 EUR |
 | Ryzen 5 5600X   |  65 W |     88 W |      ~75-90 W | 45 W (61 W PPT) |    ~70 EUR |
 | Ryzen 7 5700X3D | 105 W |    142 W |    ~100-110 W | 65 W (88 W PPT) |   ~190 EUR |
 | Ryzen 5 7600    |  65 W |     88 W |      ~70-85 W | 45 W (61 W PPT) |   ~150 EUR |
@@ -63,8 +80,10 @@ CPU Mark divided by all-core watts. Higher is better.
 | --------------- | ------------ |
 | Ryzen 5 7600    | ~340         |
 | Ryzen 5 7600X   | ~280         |
+| Ryzen 5 5600    | ~275         |
 | Ryzen 5 5600X   | ~265         |
 | Ryzen 9 3950X   | ~265         |
+| Ryzen 7 3700X   | ~260         |
 | Ryzen 7 5700X3D | ~250         |
 | Ryzen 7 5800X   | ~225         |
 | Ryzen 7 3800X   | ~190         |
