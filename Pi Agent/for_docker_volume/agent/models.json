@@ -389,7 +389,6 @@
                 "deepseek-v4.1-flash-1017",
                 "kimi-3",
                 "qwen3.8-flash",
-                "deepseek-v4-pro-0813",
                 "qwen3.8-2.4t-a95b",
                 "kimi-k3.1-pro",
                 "qwen3.8-omni-flash-realtime",
@@ -511,12 +510,6 @@
                     }
                 },
                 {
-                    "id": "deepseek-v4-pro-0813",
-                    "name": "deepseek-v4-pro-0813",
-                    "maxTokens": 8192,
-                    "reasoning": true
-                },
-                {
                     "id": "glm-5.3",
                     "name": "glm-5.3",
                     "maxTokens": 8192,
@@ -528,6 +521,20 @@
                         "cacheRead": 2.0,
                         "cacheWrite": 10.0
                     }
+                }
+            ]
+        },
+
+        "Dalila": {
+            "baseUrl": "https://api.dalila.dev/v1",
+            "api": "openai-completions",
+            "apiKey": "{{DALILA_API_KEY}}",
+            "models": [
+                {
+                    "id": "dalila",
+                    "name": "gdalila | free",
+                    "maxTokens": 8192,
+                    "reasoning": true
                 }
             ]
         },

@@ -24,7 +24,8 @@ Pi Agent/.env
 
 /scripts/start.sh
       │  setup_git_global   → git config --global user.name / user.email
-      └  select_project     → read the repo origin URL
+      └  select_project     → if no GITHUB_TOKEN: set_default_github_token (agent account PAT)
+              └── then read the repo origin URL
               └── set_github_auth_for_repo
                       └── owner = first segment of "owner/repo"
                       └── grep "^owner:" /scripts/github_pat
@@ -61,6 +62,7 @@ must be visible at container startup:
 
 ```text
 GITHUB_AGENT_ACCOUNT=<account>
+GITHUB_ORG=<organization>
 GITHUB_COMMIT_EMAIL=<commit email>
 EXA_API_KEY=<key>
 ```
@@ -86,6 +88,11 @@ Rules:
 
 ## Per-owner PAT → `GITHUB_TOKEN`
 
+At menu start, `select_project` first exports the agent account PAT (`set_default_github_token`) when no
+`GITHUB_TOKEN` is present, so `gh` works before any project is selected — for example to review a PR from a
+non-GIT folder. A token already exported by the environment is kept. Selecting a project with an owner PAT
+replaces the default.
+
 When a project is selected, `select_project` (`scripts/start_common.sh`) reads the repository's `origin` URL.
 If the project has a remote, it calls `set_github_auth_for_repo` (`scripts/git_common.sh`):
 
@@ -94,14 +101,13 @@ If the project has a remote, it calls `set_github_auth_for_repo` (`scripts/git_c
 3. Look up `grep "^<owner>:" /scripts/github_pat`.
 4. If not found: the owner has no PAT record. `set_github_auth_for_repo` returns `GIT_AUTH_NO_OWNER_PAT`;
    `clone_repo` then continues with the agent PAT (see [Repository access on clone](#repository-access-on-clone-owner--collaborator--invite)),
-   while `select_project` still **aborts** with *"Failed to get PAT from file '/scripts/github_pat' for owner '<owner>'"*.
+   while `select_project` stays in the menu and asks to add the PAT.
 5. If the resolved PAT ends with `github.com`: **abort** — the line was probably written as
    `owner:pat@github.com`.
 6. Otherwise: `export GITHUB_TOKEN=<PAT>`.
 
 That single environment variable selects the correct PAT for the repository, so no per-repository credential
-file is needed. A project with no `origin` remote gets no token; a later `gh`/`git` operation would stay
-unauthenticated.
+file is needed. A project with no `origin` remote keeps the default agent account PAT set at menu start.
 
 ## GitHub CLI authentication
 
@@ -111,9 +117,9 @@ unauthenticated.
 gh auth status 2>/dev/null || echo "gh not authenticated"
 ```
 
-Because the correct token is exported only after a project is selected, `gh` works against the current
-repository's owner. Network/API failures from GitHub CLI are reported by the caller (for example the
-clone menu).
+A token is available from menu start (the agent account PAT by default), and selecting a project exports its
+owner's PAT, so `gh` then works against the current repository's owner. Network/API failures from GitHub CLI
+are reported by the caller (for example the clone menu).
 
 ## Git authentication (credential helper)
 

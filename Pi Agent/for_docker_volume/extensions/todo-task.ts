@@ -8,6 +8,9 @@
  * /bugfix N [note] — Optionally includes a note with the bug fix start.
  * /bugfix end — Ends the current bug without saving timing (unreliable).
  *
+ * /bug cannot be used for tasks: it is Pi's built-in command that reports a bug to the
+ * Pi developers, so the task command here is /bugfix.
+ *
  * /pr [N | PR URL] - Check PR status and reviews. When on the default branch it moves
  * to the open PR branch first (asking to stash uncommitted changes when needed).
  *
@@ -19,11 +22,18 @@
  *   /feature 10 ignore existing PR   — Start implementing feature 10 with note "ignoring existing PR".
  *   /feature 10 "ignore existing PR" — Start implementing feature 10 with note "ignoring existing PR".
  *   /feature 7.1                     — Start implementing feature 7.1 .
+ *   /feature 10 -show                — Only print the task prompt in the TUI (also -print or -dry, double dash accepted); nothing is started.
+ *                                      The flag counts only as the exact first parameter after the number.
  *   /feature end                     — End the current feature without saving timing data.
+ *
+ *   A note that starts with a dash must be quoted (e.g. /feature 10 "-urgent fix");
+ *   an unquoted leading dash word is rejected as an unknown option.
  *
  *   /bugfix 7                        — Start fixing bug 7 from the TODO backlog.
  *   /bugfix 7 ignore existing PR     — Start fixing bug 7 with note "ignoring existing PR".
  *   /bugfix 7 "my custom note"       — Start fixing bug 7with note "ignoring existing PR"
+ *   /bugfix 7 -show                  — Only print the task prompt in the TUI (also -print or -dry, double dash accepted); nothing is started.
+ *                                      The flag counts only as the exact first parameter after the number.
  *   /bugfix end                      — End the current bug without saving timing data.
  *
  * The extension:
@@ -50,17 +60,19 @@
 import type { ExtensionAPI, ExtensionContext, ExtensionCommandContext, TurnEndEvent, AgentSettledEvent } from "@earendil-works/pi-coding-agent"
 import fs from "node:fs/promises"
 import path from "node:path"
-import { execSync, spawnSync } from "node:child_process"
-import { getOpenPrList, getOpenPrListOfBranch, viewPr as githubViewPr, editPrBody, type PrSummary } from "./_shared/github.ts"
+import { execSync } from "node:child_process"
+import { getOpenPrListOfBranch, editPrBody } from "./_shared/github.ts"
 import {
-    osc8Link,
     safeNotify as sharedSafeNotify,
     safeSetStatus as sharedSafeSetStatus,
     createDebug,
     pullLatestMain,
     type NotifyType,
 } from "./_shared/common.ts"
-import { createPrWatcher, type PrView } from "./todo-task/pr-watcher.ts"
+import { createPrWatcher } from "./todo-task/pr-watcher.ts"
+import { parseCommandArgs, type ArgParseRules } from "./_shared/command-args.ts"
+import { registerPromptEntry } from "./_shared/prompt-entry.ts"
+import { resolveOpenPr, switchToPrBranch, viewPr, type PrWorkflowDeps } from "./_shared/pr-workflow.ts"
 
 const EXTENSION = "TODO-TASK"
 const DEBUG = false
@@ -68,7 +80,8 @@ const debug = createDebug(EXTENSION, DEBUG)
 const TODO_FEATURES_DIR = path.join(process.env.HOME ?? "", ".pi", "agent", "todo-tasks")
 const STATUS_KEY_TASK = "alex-piccione-todo-task-task"
 const STATUS_KEY_PR = "alex-piccione-todo-task-pr"
-const LOCAL_LLAMA_CPP_PROVIDER = "Llama.cpp" // Provider id used for local LLMs served by llama-server (in models.json Pi file)
+const LOCAL_LLAMA_CPP_PROVIDER = "Llama.cpp" // Provider id used by local LLMs served by llama-server (in models.json Pi file)
+const PROMPT_ENTRY_TYPE = "todo-task-prompt" // transcript entry that shows the task prompt without sending it to the LLM
 
 let latestCtx: ExtensionContext | null = null
 let currentTask: CurrentTask | null = null
@@ -220,6 +233,11 @@ const prWatcher = createPrWatcher({
     debug: (m) => debug(m),
 })
 
+const prWorkflowDeps: PrWorkflowDeps = {
+    extension: EXTENSION,
+    notify: (message, type) => safeNotify(message, type),
+}
+
 async function finishActivity(ctx: ExtensionContext): Promise<void> {
     if (!currentTask?.completed) return
     latestCtx = ctx
@@ -290,6 +308,47 @@ function appendReportToPr(cwd: string, report: string) {
     }
 }
 
+// Build the message injected to the agent for a feature/bug task. Also used by the
+// -show flag, so the printed prompt and the injected prompt can never diverge.
+function buildTaskPrompt(type: "feature" | "bug", number: number, note: string | undefined): string {
+    const typeData =
+        type === "feature"
+            ? {
+                  init: `Implement feature ${number}.`,
+                  complete: `[FEATURE ${number} COMPLETED]`,
+                  extra: "If the feature is too big or need to work on different areas, split it in multiple tasks and add them to the TODO. ",
+              }
+            : {
+                  init: `Fix bug ${number}.`,
+                  complete: `[BUGFIX ${number} COMPLETED]`,
+              }
+
+    let agentMessage = `${typeData.init}\n\
+If the bug is not present in the TODO backlog or the task is not 100% clear, ask for clarification from the user.\n\
+While you do the code changes, **consider side effects** and required rework or refactoring**. Leave "TODO" comments in the code if needed.\n\
+Test it when possible.\n\
+${typeData.extra ?? ""}\n\
+\n\
+## Simplify, don't pile on code\n\
+- A good fix makes the wrong state impossible, not adds a check that cleans it up later.\n\
+  Ask "can this state exist at all?" before "how do I clean it up?".\n\
+- Before adding a function, call, or flag: can an existing one absorb the job?\n\
+  Two calls always used together are one function. Merge them.\n\
+- Prefer changing what a function does over adding a second function beside it.\n\
+  Updating its callers and doc comment is part of the task, not extra scope.\n\
+- Removing lines is a valid fix. If your change only adds code, stop once and look for a design that removes the problem instead.\n\
+- Write the line delta (+N/−M) in the PR description. If it only grows, say in one sentence why shrinking was not possible.\n\
+- Simplify only the code the task touches. No drive-by refactors.\n\
+\n\
+**IMPORTANT**: after you publish the PR, include "[PR N CREATED]" (replace N with the PR number) in your reply to the user. That precise message is used as a signal by a Pi extension to start watching the PR.\n\
+**IMPORTANT**: after you complete the work, include "${typeData.complete}" in your reply to the user. That precise message is used as a signal by a Pi extension.\n`
+
+    // Optional note: simply append to the instruction message.
+    if (note == "repeat") note = "Do not read, reuse, or modify any existing PR/branch for this task. Create a brand-new branch and PR."
+    if (note) agentMessage = agentMessage + `\n${note}`
+    return agentMessage
+}
+
 // Extension
 // -------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -325,36 +384,20 @@ export default function todoFeatureExtension(pi: ExtensionAPI) {
         messageSender = null
     })
 
-    // Helper to parse command arguments for feature/bug
-    // return number as 0 when command it is called with "end" argument
-    function parseCommandArgs(args: string): { number: number; note: string | undefined; error: string | null } {
-        const trimmed = args.trim()
-        if (trimmed === "end") return { number: 0, note: undefined, error: null } // special case handled outside
+    // /feature and /bugfix accept a decimal number (7.2) and the word "end".
+    const taskArgRules = (command: "feature" | "bugfix"): ArgParseRules => {
+        const usageError = `❌ Usage: /${command} <number> [-show] [optional note]  —  e.g. /${command} 10 or /${command} 10 -show ignore existing PR`
+        return { number: "float", endWord: "end", usageError, dashNoteExample: `/${command} 10 "-urgent fix"` }
+    }
 
-        // Try to parse feature/bug number
-        const numberMatch = trimmed.match(/^([0-9]+(?:\.[0-9]+)?)\s*(.*)$/)
-        if (!numberMatch)
-            return { number: -1, note: undefined, error: "❌ Usage: /feature <number> [optional note]  —  e.g. /feature 10 or /feature 10 ignore existing PR" }
-
-        let number: number
-        let note: string | undefined
-
-        number = parseFloat(numberMatch[1])
-        if (isNaN(number) || number <= 0)
-            return { number: -1, note: undefined, error: "❌ Usage: /feature <number> [optional note]  —  e.g. /feature 10 or /feature 10 ignore existing PR" }
-
-        // Group 2 may be absent depending on the regex engine — guard before accessing.
-        const notePart = numberMatch.length > 2 ? (numberMatch[2] ?? "").trim() : ""
-        if (notePart) {
-            // Remove surrounding quotes if present
-            if ((notePart.startsWith('"') && notePart.endsWith('"')) || (notePart.startsWith("'") && notePart.endsWith("'"))) {
-                note = notePart.slice(1, -1).trim()
-            } else {
-                note = notePart
-            }
-        }
-
-        return { number, note, error: null }
+    // -show: print the prompt in the transcript and change nothing — no git, no files,
+    // no session switch, no running-task state. Kept apart from startTask so no state
+    // write can accidentally run on the print path.
+    function showTaskPrompt(type: "feature" | "bug", number: number, note: string | undefined): void {
+        promptEntry.show(
+            `Prompt for /${type === "feature" ? "feature" : "bugfix"} ${number} (copy it for other tools — not sent to the agent):`,
+            buildTaskPrompt(type, number, note),
+        )
     }
 
     // Shared logic for starting a feature/bug activity (used by /feature and /bugfix).
@@ -388,7 +431,7 @@ export default function todoFeatureExtension(pi: ExtensionAPI) {
         await fs.writeFile(filePath, startContent, "utf8")
 
         // Run git checkout main && git pull before sending the prompt
-        if (pullLatestMain(() => latestCtx, projectRoot) == false) return
+        if (!(await pullLatestMain(() => latestCtx, projectRoot))) return
 
         // Check the number refers to an exising Feature or Bug entry in TODO.md
         let content: string
@@ -424,44 +467,7 @@ export default function todoFeatureExtension(pi: ExtensionAPI) {
         startStatusTimer()
 
         // Inject the task to the agent
-
-        const typeData =
-            type === "feature"
-                ? {
-                      init: `Implement feature ${number}.`,
-                      complete: `[FEATURE ${number} COMPLETED]`,
-                      extra: "If the feature is too big or need to work on different areas, split it in multiple tasks and add them to the TODO. ",
-                  }
-                : {
-                      init: `Fix bug ${number}.`,
-                      complete: `[BUGFIX ${number} COMPLETED]`,
-                  }
-
-        // After you publish or update the PR, resolve conflicts with main (if there are any).\n\
-        let agentMessage = `${typeData.init}\n\
-If the bug is not present in the TODO backlog or the task is not 100% clear, ask for clarification from the user.\n\
-While you do the code changes, **consider side effects** and required rework or refactoring**. Leave "TODO" comments in the code if needed.\n\
-Test it when possible.\n\
-${typeData.extra ?? ""}\n\
-\n\
-## Simplify, don't pile on code\n\
-- A good fix makes the wrong state impossible, not adds a check that cleans it up later.\n\
-  Ask "can this state exist at all?" before "how do I clean it up?".\n\
-- Before adding a function, call, or flag: can an existing one absorb the job?\n\
-  Two calls always used together are one function. Merge them.\n\
-- Prefer changing what a function does over adding a second function beside it.\n\
-  Updating its callers and doc comment is part of the task, not extra scope.\n\
-- Removing lines is a valid fix. If your change only adds code, stop once and look for a design that removes the problem instead.\n\
-- Write the line delta (+N/−M) in the PR description. If it only grows, say in one sentence why shrinking was not possible.\n\
-- Simplify only the code the task touches. No drive-by refactors.\n\
-\n\
-**IMPORTANT**: after you publish the PR, include "[PR N CREATED]" (replace N with the PR number) in your reply to the user. That precise message is used as a signal by a Pi extension to start watching the PR.\n\
-**IMPORTANT**: after you complete the work, include "${typeData.complete}" in your reply to the user. That precise message is used as a signal by a Pi extension.\n`
-
-        // Optional note: simply append to the instruction message.
-        if (note == "repeat") note = "Do not read, reuse, or modify any existing PR/branch for this task. Create a brand-new branch and PR."
-
-        if (note) agentMessage = agentMessage + `\n${note}`
+        const agentMessage = buildTaskPrompt(type, number, note)
 
         // Start a fresh session so the agent begins the task on clean state, State (todo-task, timers, START file) survives the switch.
         //const abortStart = (freshCtx: ExtensionContext | null): void => {
@@ -509,12 +515,18 @@ ${typeData.extra ?? ""}\n\
 
 // ### Register commands -------------------------------------------------------------------------------------
 
+    const promptEntry = registerPromptEntry(pi, PROMPT_ENTRY_TYPE)
+
     pi.registerCommand("feature", {
-        description: "Implement a feature from the TODO backlog. Usage: /feature <number> [note] or /feature end",
+        description: "Implement a feature from the TODO backlog. Usage: /feature <number> [-show|-print|-dry] [note] or /feature end",
         handler: async (args, ctx) => {
-            const { number, note, error } = parseCommandArgs(args)
+            const { number, note, showOnly, error } = parseCommandArgs(args, taskArgRules("feature"))
             if (error) {
                 ctx.ui.notify(error, "error")
+                return
+            }
+            if (showOnly) {
+                showTaskPrompt("feature", number, note)
                 return
             }
             await startTask(ctx, "feature", number, note)
@@ -523,11 +535,15 @@ ${typeData.extra ?? ""}\n\
 
     // "/bug" is a built-in Pi interactive command, cannot be used.
     pi.registerCommand("bugfix", {
-        description: "Implement the fix for a bug from the TODO backlog. Usage: /bugfix <number> [note] or /bugfix end",
+        description: "Implement the fix for a bug from the TODO backlog. Usage: /bugfix <number> [-show|-print|-dry] [note] or /bugfix end",
         handler: async (args, ctx) => {
-            const { number, note, error } = parseCommandArgs(args)
+            const { number, note, showOnly, error } = parseCommandArgs(args, taskArgRules("bugfix"))
             if (error) {
                 ctx.ui.notify(error, "error")
+                return
+            }
+            if (showOnly) {
+                showTaskPrompt("bug", number, note)
                 return
             }
             await startTask(ctx, "bug", number, note)
@@ -563,10 +579,12 @@ ${typeData.extra ?? ""}\n\
 
                 // On the default branch (or with an explicit number/URL): move to the PR branch first.
                 //debug("/pr command  resolveOpenPr")
-                const pr = await resolveOpenPr(ctx, projectRoot, prNumberArg ?? undefined)
+                const pr = await resolveOpenPr(ctx, projectRoot, prWorkflowDeps, prNumberArg ?? undefined)
                 //debug(`/pr command  resolveOpenPr ${pr}`)
                 if (pr === null) return
-                if (!(await switchToPrBranch(ctx, projectRoot, pr))) return
+                if (!(await switchToPrBranch(ctx, projectRoot, pr, prWorkflowDeps))) return
+
+                messageSender?.sendUserMessage("Check if there are agents reviews not replied. Read them, do what is possible and reply to them, point by point (in a single comment).", { deliverAs: "steer" })
 
                 prWatcher.startPrCheckPolling(projectRoot, { number: pr.number, url: "" })
             } catch (err) {
@@ -584,94 +602,6 @@ ${typeData.extra ?? ""}\n\
         if (fromUrl) return parseInt(fromUrl[1], 10)
         const fromHash = /^#(\d+)$/.exec(trimmed)
         return fromHash ? parseInt(fromHash[1], 10) : null
-    }
-
-    const viewPr = <T = PrSummary & { state: string; url?: string }>(
-        cwd: string,
-        ref: number | string,
-        fields = "number,state,title,headRefName,url",
-    ): T | null => githubViewPr<T>(cwd, ref, fields, () => {
-        console.error(`❌ [${EXTENSION}] Failed to parse result of viewPr() call.`)
-        safeNotify(`❌ Failed to parse result of viewPr() call`, "error")
-    })
-
-    // Resolve which PR to watch: one open PR is picked automatically, several are offered through a dialog,
-    // and an explicit number/URL always targets that specific PR — even when it is no longer open, in which case the user is told its state.
-    const resolveOpenPr = async (ctx: ExtensionCommandContext, cwd: string, prNumberArg?: number): Promise<PrSummary | null> => {
-        const prs = getOpenPrList<PrSummary>(cwd, "number,headRefName,title")
-
-        if (prNumberArg !== undefined) {
-            const pr = prs.find((p) => p.number === prNumberArg)
-            if (pr) return pr
-
-            const other = viewPr(cwd, prNumberArg)
-            if (!other) {
-                safeNotify(`❌ PR #${prNumberArg} was not found in this repository.`, "error")
-                return null
-            }
-            // still open but outside the listed window
-            if (other.state === "OPEN") return { number: other.number, headRefName: other.headRefName, title: other.title }
-            const outcome = other.state === "MERGED" ? "already merged" : `closed (${other.state})`
-            safeNotify(`ℹ️ ${osc8Link(other.url ?? "", `PR #${other.number}`)} is ${outcome} — nothing to poll.`, "warning")
-            return null
-        }
-
-        if (prs.length === 0) {
-            safeNotify("No open PR found on this repository.", "warning")
-            return null
-        }
-        if (prs.length === 1) return prs[0]
-
-        if (!ctx.hasUI) {
-            safeNotify(`Multiple open PRs — run "/pr <number>" to pick one:\n${prs.map((p) => `#${p.number} ${p.headRefName}`).join("\n")}`, "warning")
-            return null
-        }
-        const options = prs.map((p) => `#${p.number} ${p.headRefName} — ${p.title}`)
-        const choice = await ctx.ui.select("Which open PR do you want to work on?", options)
-        return prs[options.indexOf(choice ?? "")] ?? null
-    }
-
-    // Move to the branch of the PR to watch. Uncommitted changes would silently follow the
-    // checkout and pollute the PR branch, so report them and ask (stash-and-continue vs abort).
-    const switchToPrBranch = async (ctx: ExtensionCommandContext, cwd: string, pr: PrSummary): Promise<boolean> => {
-        const current = execSync("git branch --show-current", { cwd, encoding: "utf-8" }).trim()
-        if (current === pr.headRefName) return true
-
-        const status = execSync("git status --porcelain", { cwd, encoding: "utf-8" }).trim()
-        if (status) {
-            const files = status
-                .split("\n")
-                .slice(0, 10)
-                .map((l) => l.trim())
-                .join("\n")
-            safeNotify(`⚠️ Uncommitted changes present — they would follow the branch switch:\n${files}`, "warning")
-            if (!ctx.hasUI) {
-                safeNotify("Commit or stash your changes first, then run /pr again.", "warning")
-                return false
-            }
-            const stash = await ctx.ui.confirm(
-                "Switch to PR branch",
-                `PR #${pr.number} (${pr.headRefName}) needs a branch switch. Stash your uncommitted changes and continue? (run "git stash pop" to restore them later)`,
-            )
-            if (!stash) {
-                safeNotify("Aborted — nothing was stashed.", "info")
-                return false
-            }
-            const stashRes = spawnSync("git", ["stash", "push", "-u", "-m", "pi /pr auto-stash before branch switch"], { cwd, encoding: "utf-8" })
-            if (stashRes.status !== 0) {
-                safeNotify(`❌ git stash failed: ${stashRes.stderr}`, "error")
-                return false
-            }
-            safeNotify('Changes stashed — run "git stash pop" when back on your branch.', "info")
-        }
-
-        const checkoutRes = spawnSync("gh", ["pr", "checkout", String(pr.number)], { cwd, encoding: "utf-8" })
-        if (checkoutRes.status !== 0) {
-            safeNotify(`❌ Failed to switch to PR #${pr.number}: ${checkoutRes.stderr}`, "error")
-            return false
-        }
-        safeNotify(`Switched to branch '${pr.headRefName}' (PR #${pr.number}).`, "info")
-        return true
     }
 
     // Detect the task completion marker in agent chat reply.
@@ -700,7 +630,7 @@ ${typeData.extra ?? ""}\n\
             if (created) {
                 const prNumber = parseInt(created[1], 10)
                 const cwd = taskProjectRoot ?? ctx.cwd
-                const pr = viewPr<{ number: number; state: string; url: string }>(cwd, prNumber, "number,state,url")
+                const pr = viewPr<{ number: number; state: string; url: string }>(cwd, prNumber, "number,state,url", prWorkflowDeps)
                 if (pr) prWatcher.startPrCheckPolling(cwd, { number: pr.number, url: pr.url })
                 else safeNotify(`⚠️ "[PR ${prNumber} CREATED]" seen but the PR could not be verified — run /pr ${prNumber} to start the watch.`, "warning")
             }

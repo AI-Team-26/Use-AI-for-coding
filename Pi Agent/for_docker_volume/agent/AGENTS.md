@@ -51,9 +51,8 @@ Unless the user's request is 100% unambiguous that they want immediate implement
 ### Task ownership
 1. Scan `Backlog` on `main`
 2. For each task, check `gh pr list --state open`
-3. If a matching PR exists with `agent: <someone_else>` → **Skip (Collision)**
+3. If matching PR with label `{{AI_AGENT_NAME}}` → **Continue working**
 4. If no matching PR → **Task is available**
-5. If matching PR with `agent: {{AI_AGENT_NAME}}` → **Continue working**
 
 ### Starting a New Task
 1. Create branch: `git checkout -b feat/01_task_name`
@@ -96,6 +95,7 @@ After applying changes, run the test suite if available:
 - Make the smallest correct change for the task. Avoid speculative checks and unrelated fixes, especially in internal tools.
 - Keep documentation brief and focused on the general workflow, not details easily found in code.
 - Review for task requirements, regressions and important risks. Do not repeatedly expand scope for optional polish or pre-existing issues; leave a code TODO or mention a follow-up in the PR when useful.
+
 
 # Project Conventions
 
@@ -205,7 +205,7 @@ query {
 ```
 
 ### Step 2 — Reply to Individual Comments
-**CRITICAL:** You MUST reply to each individual review comment via its specific `/replies` endpoint. Sign your comments with {{AI_AGENT_NAME}} if you are using {{GITHUB_REVIEWER}}.
+**CRITICAL:** You MUST reply to each individual review comment via its specific `/replies` endpoint. Sign your comments with {{AI_AGENT_NAME}}.
 **USE:** gh api with this URL: `https://api.github.com/repos/<owner>/<repo>/pulls/<PR_number>/comments/<comment_id>/replies`
 
 **Correct Syntax (Form Fields):**
@@ -254,15 +254,6 @@ curl -L -X POST \
 | `curl -X POST .../requested_reviewers -d '{"reviewers":["user"]}'` | Re-request review |
 | `gh pr comment <pr> -b "text"` | General PR comment |
 | `gh pr review <pr> -c -b "text"` | Create new inline comment |
-
----
-
-# Behaviour
-
-- **Escalation:** After two failed attempts, stop and ask for guidance.
-- **Break Answer Loops:** If repeating the same things, ask for help.
-- **Small Steps:** Max 10 files or 500 lines per commit/PR. Break larger tasks into subtasks.
-- **Build Folder:** Use separate `agent_build/` folder to avoid conflicts.
 
 ---
 

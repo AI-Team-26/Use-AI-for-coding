@@ -40,11 +40,11 @@ Unless the user's request is 100% unambiguous that they want immediate implement
 
 1. **Always check the TODO:** Check for the `TODO.md` file first; if present, read it. If it doesn't exist, create it and inspect the repository structure to understand the stack.
 2. **Context:** If a `TODO.md` exists, read it to understand the current task. If it doesn't, locate the appropriate project files (`.fsproj`, `Program.fs`, `Cargo.toml`, `package.json`, `vite.config.js`, etc.) to understand the project structure based on the technology stack.
-3. **ALWAYS CHECK IF THERE ARE GITHUB PR REVIEW OPENED:** If there are, working on them (fix/correction + reply) is the priority. See the `PR Review workflow` section in `AGENTS.md`.
+3. **ALWAYS CHECK IF THERE ARE GITHUB PR REVIEW OPENED:** If there are, working on them (fix/correction + reply) is the priority. See the `PR Review workflow`.
    - Use command: `gh pr list --state open`
    - Examine each open PR for unresolved review comments
    - Address all review comments before continuing with new feature work
-4. **Plan before Act:** Always propose a plan and get user approval before implementing code or taking actions. See the `Plan before Act` rule in `AGENTS.md`.
+4. **Plan before Act:** Always propose a plan and get user approval before implementing code or taking actions. See the `Plan before Act` rule.
 5. **Project workflow:** Follow the rules in AGENTS.md when you are working on a GitHub repository.
 
 # Small Steps Protocol
@@ -87,9 +87,8 @@ Unless the user's request is 100% unambiguous that they want immediate implement
 ### Task ownership
 1. Scan `Backlog` on `main`
 2. For each task, check `gh pr list --state open`
-3. If a matching PR exists with `agent: <someone_else>` → **Skip (Collision)**
+3. If matching PR with `{{AI_AGENT_NAME}}` → **Continue working**
 4. If no matching PR → **Task is available**
-5. If matching PR with `agent: {{AI_AGENT_NAME}}` → **Continue working**
 
 ### Starting a New Task
 1. Create branch: `git checkout -b feat/01_task_name`
@@ -239,8 +238,8 @@ query {
 ```
 
 ### Step 2 — Reply to Individual Comments
-**CRITICAL:** You MUST reply to each individual review comment via its specific `/replies` endpoint. Sign your comments with {{AI_AGENT_NAME}} if you are using {{GITHUB_REVIEWER}}.
-**USE:** gh api with this URL: `https://api.github.com/repos/<owner>/<repo>/pulls/<PR_number>/comments/<comment_id>/replies`
+**CRITICAL:** You MUST reply to each individual review comment via its specific `/replies` endpoint. Sign your comments with {{AI_AGENT_NAME}}.  
+**USE:** gh api with this URL: `https://api.github.com/repos/<owner>/<repo>/pulls/<PR_number>/comments/<comment_id>/replies`  
 
 **Correct Syntax (Form Fields):**
 The `/replies` endpoint expects standard form data. Use `-f body="Text"` directly.
@@ -290,10 +289,3 @@ curl -L -X POST \
 | `gh pr review <pr> -c -b "text"` | Create new inline comment |
 
 ---
-
-# Behaviour
-
-- **Escalation:** After two failed attempts, stop and ask for guidance.
-- **Break Answer Loops:** If repeating the same things, ask for help.
-- **Small Steps:** Max 10 files or 500 lines per commit/PR. Break larger tasks into subtasks.
-- **Build Folder:** Use separate `agent_build/` folder to avoid conflicts.

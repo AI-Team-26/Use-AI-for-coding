@@ -6,6 +6,10 @@
 
 set -euo pipefail
 
+# true = pi replaces this shell (old behaviour): /quit stops the container and you
+# must run the host alias again. false = /quit returns to the project menu.
+readonly USE_PI_EXEC=false
+
 source /scripts/.env
 source /scripts/utils.sh
 source /scripts/start_common.sh
@@ -81,13 +85,30 @@ start_project() {
     export PI_STATUS_AGENT_ICON=$agent_icon
     export PI_STATUS_DONE_ICON="🎉"
 
-    # Using exec because:
-    # 1. `docker stop` signals PID 1 only; bash doesn't forward SIGTERM to children, so as PID 1
-    #    pi shuts down cleanly (as a child it is SIGKILLed when bash dies).
-    # 2. pi's exit code becomes the container's, so `docker run` reports failures.
-    exec pi --continue
+    # Pi runs as a background child so this script (PID 1) stays alive and /quit
+    # returns to the project menu. Details:
+    #   - </dev/tty: background jobs get /dev/null as stdin by default; pi needs the keyboard
+    #   - the trap forwards docker stop's SIGTERM to pi (bash never forwards signals
+    #     by itself), so pi saves the session and exits cleanly, then the script exits
+    #   - the first wait returns early when the trap fires; the second waits for pi to really exit
+    #   - || true keeps set -e from killing the menu when pi exits with an error
+    #   - SIGHUP (terminal closed) is not trapped: pi keeps running, reattach later
+    if [[ "$USE_PI_EXEC" == true ]]; then
+        exec pi --continue
+    fi
 
-    echo -e "Pi Agent session closed. Bye!"
+    pi --continue < /dev/tty &
+    local pi_pid=$!
+    local stopping=false
+    trap 'stopping=true; kill -TERM "$pi_pid" 2>/dev/null' TERM
+    wait "$pi_pid" || true
+    wait "$pi_pid" 2>/dev/null || true
+    trap - TERM
+    if [[ "$stopping" == true ]]; then
+        exit 0   # docker stop: end the script so the container stops
+    fi
+
+    echo -e "Pi session closed. Back to the project menu."
 }
 
 
