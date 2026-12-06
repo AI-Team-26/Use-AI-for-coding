@@ -179,6 +179,38 @@ MB: ASUS ROG Strix X570-E Gaming (con Wi-Fi e Bluetooth integrati).
 CPU: AMD Ryzen 9 3950X (16 core / 32 thread)
 RAM: 32 GB G.Skill Trident Z Neo RGB (kit 2×16 GB, DDR4-3600, CL16).
 
+## Bunde #6 - B550-A + Ryzen 5 5600X + 32GB DDR4 3600
+
+[https://www.subito.it/informatica/kit-am4-ryzen-5-5600x-b550-a-32gb-ddr4-3600-pesaro-urbino-668293121.htm]
+
+A Pesaro (no shipping costs!).
+
+MB:         ASUS ROG STRIX B550-A GAMING
+CPU:        AMD Ryzen 5 5600X 
+RAM:        32 GB Corsair Dominator Platinum RGB DDR4 3600 MHz CL18 (4x8 GB, CMT32GX4M4C3600C18)
+
+
+## Bundle #7 - B550-F + Ryzen 5600X + 32GB DDR4
+
+MB:         ASUS STRIX B550-F Gaming WiFi
+CPU:        AMD Ryzen 5 5600X
+CPU Cooler: Arctic  320mm
+RAM:        2 GB G.Skill Trident Z RGB DDR4-3600 (CL17-19-19-39, 1.35 V)
+NVMe:       SSD Kingston M.2 da 256 GB
+PSU:        MSI A650GF
+Case:       NZXT H7 Flow RGB (bianco)
+Extra:      3 ventole NZXT RGB da 140 mm e una Arctic da 140 mm.
+
+## Bundle #x - Template
+
+MB:
+CPU:
+CPU Cooler:
+RAM:
+NVMe:
+PSU: 
+
+
 ## Comparison
 
 |                             | Bundle #1 (9700K)  | Bundle #2 (5600X)     | Bundle #3 (7600X)     | Bundle #4 (5800X)      | Bundle #5 (3950X)        |
