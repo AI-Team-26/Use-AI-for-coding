@@ -24,25 +24,25 @@ x16-length slot to the chipset at 3.0 x4.
 
 ### Group 1 — x8/x8 PCIe 4.0, both slots from the CPU
 
-| Model                        | x8/x8 | M.2 slots (speed)     | LAN         | WiFi   | Used price | Notes                                                    |
-| ---------------------------- | ----- | --------------------- | ----------- | ------ | ---------: | --------------------------------------------------------- |
-| ASUS ROG Strix B550-E Gaming | yes   | 1× 4.0 x4 + 1× 3.0 x4 | 2.5GbE      | WiFi 6 |   ~130 EUR | Cheapest common x8/x8 board. M.2_2 shares with SATA 5/6. |
-| ASUS ROG Strix B550-XE G. WiFi | yes | 1× 4.0 x4 + 1× 3.0 x4 | 2.5GbE      | WiFi 6 |   ~150 EUR | Bundled Hyper M.2 card. Big VRM.                         |
-| Gigabyte B550 Vision D       | yes   | 1× 4.0 x4 + 1× 3.0 x4 | 2× 1GbE     | WiFi 6 |   ~140 EUR | Thunderbolt 3. Only 1GbE LAN — the weak spot.            |
-| ASRock B550 Taichi           | yes   | 1× 4.0 x4 + 1× 3.0 x4 | 2.5GbE      | WiFi 6 |   ~150 EUR | Strong VRM, takes a 5950X at stock.                      |
-| ASUS ProArt B550-Creator     | yes   | 1× 4.0 x4 + 1× 3.0 x4 | 2× 2.5GbE   | no     |   ~160 EUR | 2× Thunderbolt 4. M.2_2 shares with the x1 slots.        |
+| Model                        | x8/x8 | M.2 slots (speed)     | WiFi   | Notes                                                    |
+| ---------------------------- | ----- | --------------------- | ------ | --------------------------------------------------------- |
+| ASUS ROG Strix B550-E Gaming | yes   | 1× 4.0 x4 + 1× 3.0 x4 | WiFi 6 | Cheapest common x8/x8 board. M.2_2 shares with SATA 5/6. |
+| ASUS ROG Strix B550-XE G. WiFi | yes | 1× 4.0 x4 + 1× 3.0 x4 | WiFi 6 | Bundled Hyper M.2 card. Big VRM.                         |
+| Gigabyte B550 Vision D       | yes   | 1× 4.0 x4 + 1× 3.0 x4 | WiFi 6 | Thunderbolt 3. Only 1GbE LAN — the weak spot.            |
+| ASRock B550 Taichi           | yes   | 1× 4.0 x4 + 1× 3.0 x4 | WiFi 6 | Strong VRM, takes a 5950X at stock.                      |
+| ASUS ProArt B550-Creator     | yes   | 1× 4.0 x4 + 1× 3.0 x4 | no     | 2× Thunderbolt 4. M.2_2 shares with the x1 slots.        |
 
 ### Group 2 — second GPU slot from the chipset, PCIe 3.0 x4 (~3.9 GB/s)
 
-| Model                        | x8/x8 | M.2 slots (speed)     | LAN         | WiFi   | Used price | Notes                                                    |
-| ---------------------------- | ----- | --------------------- | ----------- | ------ | ---------: | --------------------------------------------------------- |
-| ASUS Prime B550-Plus         | no    | 1× 4.0 x4 + 1× 3.0 x4 | 1GbE        | no     |    ~65 EUR | Basic ATX. Weakest VRM here, fine up to a 5600/5700X.    |
-| MSI MPG B550 Gaming Plus     | no    | 1× 4.0 x4 + 1× 3.0 x4 | 1GbE        | no     |    ~70 EUR | Second GPU slot disabled when M.2_2 is populated.        |
-| ASUS TUF Gaming B550-Plus    | no    | 1× 4.0 x4 + 1× 3.0 x4 | 2.5GbE      | no*    |    ~75 EUR | *WiFi 6 on the WiFi / WiFi II variant. Good VRM.         |
-| MSI MAG B550 Tomahawk        | no    | 1× 4.0 x4 + 1× 3.0 x4 | 2.5GbE      | no     |    ~80 EUR | M.2_2 kills the second GPU slot. Good VRM.               |
-| Gigabyte B550 Aorus Pro      | no    | 1× 4.0 x4 + 1× 3.0 x4 | 2.5GbE      | no*    |    ~85 EUR | *AC variant: WiFi 5; AX variant: WiFi 6. Second M.2 disables the PCIEX4 slot. |
-| ASUS ROG Strix B550-A Gaming | no    | 1× 4.0 x4 + 1× 3.0 x4 | 2.5GbE      | no     |    ~90 EUR | White/silver Strix.                                      |
-| ASUS ROG Strix B550-F Gaming | no    | 1× 4.0 x4 + 1× 3.0 x4 | 2.5GbE      | no*    |    ~90 EUR | *WiFi / WiFi II variant exists. GPU slot 2 drops to x1 if any x1 slot is used. |
+| Model                        | x8/x8 | M.2 slots (speed)     | WiFi   | Notes                                                    |
+| ---------------------------- | ----- | --------------------- | ------ | --------------------------------------------------------- |
+| ASUS Prime B550-Plus         | no    | 1× 4.0 x4 + 1× 3.0 x4 | no     | Basic ATX. Weakest VRM here, fine up to a 5600/5700X.    |
+| MSI MPG B550 Gaming Plus     | no    | 1× 4.0 x4 + 1× 3.0 x4 | no     | Second GPU slot disabled when M.2_2 is populated.        |
+| ASUS TUF Gaming B550-Plus    | no    | 1× 4.0 x4 + 1× 3.0 x4 | no*    | *WiFi 6 on the WiFi / WiFi II variant. Good VRM.         |
+| MSI MAG B550 Tomahawk        | no    | 1× 4.0 x4 + 1× 3.0 x4 | no     | M.2_2 kills the second GPU slot. Good VRM.               |
+| Gigabyte B550 Aorus Pro      | no    | 1× 4.0 x4 + 1× 3.0 x4 | no*    | *AC variant: WiFi 5; AX variant: WiFi 6. Second M.2 disables the PCIEX4 slot. |
+| ASUS ROG Strix B550-A Gaming | no    | 1× 4.0 x4 + 1× 3.0 x4 | no     | White/silver Strix.                                      |
+| ASUS ROG Strix B550-F Gaming | no    | 1× 4.0 x4 + 1× 3.0 x4 | no*    | *WiFi / WiFi II variant exists. GPU slot 2 drops to x1 if any x1 slot is used. |
 
 ## How to read this for a two-GPU inference build
 
