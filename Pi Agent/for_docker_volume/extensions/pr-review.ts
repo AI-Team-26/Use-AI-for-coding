@@ -1,15 +1,17 @@
-// ~/.pi/agent/extensions/pr-review.ts
 /**
  * /review N [note:optional] — Starts a fresh session to review a GitHub PR.
  *
  * Usage:
  *   /review 42                  — Review PR #42.
  *   /review 42 quick look       — Review PR #42 with note "quick look".
- *   /review 42 "quick look"     — Same, with quoted note (also single quote works). 
+ *   /review 42 "quick look"     — Same, with quoted note (also single quote works).
+ *   /review 42 -show            — Only print the review prompt in the TUI (also -print or -dry, double dash accepted); nothing is started.
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent"
 import { safeNotify as sharedSafeNotify, createDebug, type NotifyType } from "./_shared/common.ts"
+import { parseCommandArgs, type ArgParseRules } from "./_shared/command-args.ts"
+import { registerPromptEntry } from "./_shared/prompt-entry.ts"
 
 const DEBUG = false
 const EXTENSION = "PR-REVIEW"
@@ -21,59 +23,154 @@ function safeNotify(message: string, type: NotifyType = "info"): void {
     sharedSafeNotify(() => latestCtx, message, type, EXTENSION)
 }
 
-interface ParsedReviewArgs {
-    prNumber: number
-    note: string | undefined
-    error: string | null
+const PROMPT_ENTRY_TYPE = "pr-review-prompt" // transcript entry that shows the review prompt without sending it to the LLM
+
+const USAGE = '❌ Usage: /review <pr-number> [-show|-print|-dry] [optional note]\nExample: /review 42 or /review 42 -show "quick look"'
+
+const ARG_RULES: ArgParseRules = {
+    number: "integer",
+    usageError: USAGE,
+    zeroError: "❌ PR number must be a positive integer.",
+    dashNoteExample: '/review 42 "-urgent look"',
 }
 
-function parseReviewArgs(args: string): ParsedReviewArgs {
-    const trimmed = args.trim()
+// Build the message injected to the agent for a PR review. Also used by the
+// -show flag, so the printed prompt and the injected prompt can never diverge.
+function buildReviewPrompt(prNumber: number, note: string | undefined): string {
+    return `Review **PR ${prNumber}** of this repository.
+- Number: ${prNumber}
+- Optional user note: ${note ?? "None"}
 
-    if (!trimmed) {
-        return { prNumber: 0, note: undefined, error: '❌ Usage: /review <pr-number> [optional note]\nExample: /review 42 or /review 42 "quick look"' }
-    }
+Follow the repository's AGENTS.md instructions.
+Review only. Do not modify code.
+If the PR is not open, say so and stop.
 
-    // Match a leading number, then optionally capture the rest as a note.
-    const match = trimmed.match(/^([0-9]+)\s*(.*)$/)
-    if (!match) {
-        return { prNumber: 0, note: undefined, error: '❌ Usage: /review <pr-number> [optional note]\nExample: /review 42 or /review 42 "quick look"' }
-    }
+## Goal
 
-    // Regex guarantees digits, so only the zero case can fail here.
-    const prNumber = parseInt(match[1], 10)
-    if (prNumber <= 0) {
-        return { prNumber: 0, note: undefined, error: "❌ PR number must be a positive integer." }
-    }
+Answer two questions: is this the right design for the task, and is it
+implemented correctly? The review must be proportional to the task: a small
+feature gets a small review.
 
-    const notePart = (match[2] ?? "").trim()
-    let note: string | undefined = notePart || undefined
-    // Strip surrounding quotes if present
-    if (note && ((note.startsWith('"') && note.endsWith('"')) || (note.startsWith("'") && note.endsWith("'")))) {
-        note = note.slice(1, -1).trim()
-    }
+## 1. Pick the review depth first
 
-    return { prNumber, note, error: null }
+- No numbered review yet: review the whole diff.
+- Earlier reviews exist: review only "git diff <last reviewed commit>..HEAD",
+  plus one check that the earlier fixes did not break something. Do not
+  re-review untouched code.
+
+Read the PR description, the task in TODO.md, and every earlier review
+before judging anything. A point an earlier review already settled is closed.
+Do not raise it again in new words unless is blocking.
+
+## 2. Judge the design
+
+Look at responsibilities, domain states, boundaries, and whether a smaller
+design already exists in the repo. Skip the axes that do not apply.
+
+A finding must come from one of these:
+- a task requirement is missing
+- a concrete defect or regression
+- a security or data-loss risk
+- a design choice that costs a real maintainer real time now, and you can
+  name the cost and the smallest fix
+
+Everything else is a preference. Drop it.
+
+Test helpers and fixtures are tools, not product code. Report one only when a
+test is wrong or the important behaviour has no test.
+
+## 3. Check the implementation
+
+Requirements, correctness, security, error paths, storage or API
+compatibility, and tests for the important behaviour. Run the repo checks when
+practical. State what you verified and what you could not.
+
+## 4. Filter every finding before posting
+
+- Is it supported by the code and its callers?
+- Did this PR cause it, or was it already there?
+- Was it asked for by an earlier review? Then it is settled.
+- Was the code written only to satisfy an earlier non-blocking finding? A new
+  finding on it restarts the loop. Drop it.
+- Would the owner change it if the PR were already merged? If no, drop it.
+
+Post at most two non-blocking findings. Post every blocking one.
+
+## 5. Stop rule
+
+- Nothing blocking left: post ✅ Approved. Zero findings is the normal end.
+- Never add a finding to justify a round.
+- Do not post a numbered review that contains only 🟨 findings. If one note is
+  worth keeping, put it in the recap as one optional follow-up line.
+- An approved PR that only fixed the previous review's points gets one line of
+  confirmation and no new findings.
+
+## Verdicts
+
+- ✅ Approved — no actionable findings. Stop here.
+- ☑️ Approved (can be improved) — non-blocking notes only. The PR can merge as
+  it is and needs no further review round. Say so in one line.
+- ⛔ Rejected — at least one blocking finding.
+
+## Post the review
+
+Signed with your name. Number it: highest existing review number + 1.
+
+Start the review with:
+<verdict> by <agent>
+Review <number>
+
+Then:
+- Short **Design assessment** first: are responsibilities, state model and
+  boundaries suitable? What is the main concern, or why is the approach fine?
+  Name the limits of the assessment.
+- Then the findings, numbered from 1, most important first, each with: the
+  problem, the practical consequence, the smallest useful fix, and the file
+  plus function or line.
+- Severity: 🟥 critical (security, data loss), 🟧 blocking (missing
+  requirement, regression, concrete defect), 🟨 non-blocking.
+- Number all findings across the review: 1. 🟧 ... 2. 🟨 ...
+
+- Architecture concerns are not automatically blocking. Block only with a
+  concrete defect or an unmet requirement.
+- Use APPROVE when nothing blocks, REQUEST_CHANGES when something does. If the
+  PR author is the same GitHub account, use COMMENT with the verdict in the
+  body.
+- If posting fails or is not allowed, say what stopped it. Never claim a review
+  was posted when it was not.
+- Do not point out that the branch is behind main.
+- Put the reviewed commit hash at the bottom, as secondary detail.
+
+## Report back
+
+Main design assessment. Blocking changes needed, yes or no. Verification
+limits. Link to the review.
+
+The very last line of your response MUST be exactly:
+[REVIEW FOR ${prNumber} DONE]`
 }
 
 export default function prExtension(pi: ExtensionAPI) {
+    const promptEntry = registerPromptEntry(pi, PROMPT_ENTRY_TYPE)
+
     pi.registerCommand("review", {
-        description: "Start a fresh session to review a GitHub PR. Usage: /review <pr-number> [optional note]",
+        description: "Start a fresh session to review a GitHub PR. Usage: /review <pr-number> [-show|-print|-dry] [optional note]",
         handler: async (args, ctx) => {
             latestCtx = ctx
-            const { prNumber, note, error } = parseReviewArgs(args)
+            const { number: prNumber, note, showOnly, error } = parseCommandArgs(args, ARG_RULES)
             if (error) return safeNotify(error, "error")
 
-            const prompt = `Please review the PR ${prNumber}. Leave a PR review comment, signed with your name. \n
-      Use these icons to mark points: 🟥 heavy 🟧 blocking 🟨 suggestion. \n
-      Also number the points to have a clear reference. \n
-      Block (🟧) only for missing task requirements, regressions or concrete defects. Everything else is a non-blocking 🟨 suggestion or a follow-up TODO. \n
-      Add a verdict of the review: ✅ Approved ☑️ Approved (can be improved) ⛔ Rejected. \n
-      The first line of the review should be like this: <verdict> by <agent>. \n
-      Report here a recap specifying if there are blocking points (changes request) or PR can be merged as it is. \n
-      Do not consider the fact that the branch is behind main. \n
-      **IMPORTANT**: The very last line of your response MUST be exactly this: "[REVIEW FOR ${prNumber} DONE]". \n
-      ${note ?? ""}`
+            // -show: print the prompt in the transcript and change nothing — no session
+            // switch, no message to the agent.
+            if (showOnly) {
+                promptEntry.show(
+                    `Prompt for /review ${prNumber} (copy it for other tools — not sent to the agent):`,
+                    buildReviewPrompt(prNumber, note),
+                )
+                return
+            }
+
+            const prompt = buildReviewPrompt(prNumber, note)
 
             try {
                 await ctx.newSession({
@@ -81,7 +178,7 @@ export default function prExtension(pi: ExtensionAPI) {
                         latestCtx = newCtx
                         //await newCtx.sendUserMessage(prompt)
                         await newCtx.sendMessage(
-                            { customType: "pr-review-task", content: prompt, display: false },
+                            { customType: "pr-review-2-task", content: prompt, display: false },
                             { triggerTurn: true }, // starts the agent run immediately
                         )
                     },

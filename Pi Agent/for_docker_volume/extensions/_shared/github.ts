@@ -20,15 +20,14 @@ export function getOpenPrList<T>(cwd: string, fields: string): T[] {
     return listPrs<T>(cwd, ["--state", "open", "--json", fields, "--limit", "100"])
 }
 
-// Returns null on gh failure or invalid JSON; callers that need certainty should retry.
-export function viewPr<T>(cwd: string, ref: number | string, fields: string, onParseError?: () => void): T | null {
+// Returns null on gh failure, invalid JSON or a parse error; callers that need certainty should retry.
+export function viewPr<T>(cwd: string, ref: number | string, fields: string, onParseError: () => void): T | null {
     const res = spawnSync("gh", ["pr", "view", String(ref), "--json", fields], { cwd, encoding: "utf-8" })
     if (res.status !== 0) return null
     try {
         return JSON.parse(res.stdout) as T
     } catch {
-        if (onParseError) onParseError()
-        else console.error("Failed to parse gh pr view output.")
+        onParseError()
         return null
     }
 }

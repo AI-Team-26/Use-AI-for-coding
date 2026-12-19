@@ -47,7 +47,9 @@ pnpm add -D @earendil-works/pi-coding-agent@<specific-version> typescript
   Usage:
   - `/feature <number> [note]` — starts implementing feature N (float numeration supported, e.g. `/feature 7.1`).
   - `/bugfix <number> [note]`  — starts implementing a fix for Bug N.
+  - `/feature <number> -show [note]` — only prints the task prompt in the transcript, starts nothing (also `-print`/`-dry`, double dash accepted; same for `/bugfix`). The flag counts only as the exact first parameter after the number. A note that starts with a dash must be quoted.
   - `/pr [number]`             — starts scheduled check for PR.
+  Note: `/bug` is Pi's built-in command that reports a bug to the Pi developers; the task command here is `/bugfix`.
   
   Before the agent starts, fetch the latest main branch so the TODO is up to date.
   Writes START/END timestamps and elapsed minutes to `~/.pi/agent/feature-times/feature_<N>.txt`.
@@ -60,4 +62,5 @@ pnpm add -D @earendil-works/pi-coding-agent@<specific-version> typescript
   Usage:
   -  `/review <pr-number>` — review PR N with no additional note.
   -  `/review <pr-number> <note>` — review PR N with an optional note (supports double/single quotes).
+  -  `/review <pr-number> -show [note]` — only prints the review prompt in the transcript, starts nothing (also `-print`/`-dry`, double dash accepted). The flag counts only as the exact first parameter after the number. A note that starts with a dash must be quoted.
   Cleans the session and injects a prompt asking the agent to leave a PR review comment signed with its name.

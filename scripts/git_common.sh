@@ -22,12 +22,8 @@ INVITE_NOT_FOUND=2
 
 # Since GIT uses GITHUB CLI authentication, we set the GITHUB_TOKEN that will be used by GitHub CLI 
 # <repo_url> argument must be in format "https://github.com/account/repo.git"
-# <missing_pat_tone> is "error" (default) when the missing owner PAT ends the operation, or "info"
-# when the caller can continue with another account: an error line followed by "continuing" reads
-# like a failure that was ignored.
 set_github_auth_for_repo() {
     local repo_url=${1:?The repository URL must be specified}
-    local missing_pat_tone=${2:-error}
 
     # Check that repository URL us in HTTP format
     if [[ ! "$repo_url" =~ ^https://github.com ]]; then
@@ -46,13 +42,18 @@ set_github_auth_for_repo() {
     local owner=$(echo "$repo_path" | awk -F'/' '{print $1}' )
     echo -e "Owner: $owner"
 
+    set_github_auth_for_owner "$owner"
+}
+
+# Sets GITHUB_TOKEN from the PAT record of <owner> in the PAT file.
+# A missing record is reported as a neutral fact: the caller decides if it is
+# fatal or continues with another account, and prints its own outcome line.
+set_github_auth_for_owner() {
+    local owner=${1:?The owner must be specified}
+
     local pat=$(grep "^${owner}:" "$github_pat_file" | cut -d':' -f2 | sed 's|[[:space:]]*$||' || true)
     if [[ -z "$pat" ]]; then
-        if [[ "$missing_pat_tone" == "info" ]]; then
-            echo -e "${BLUE}ℹ️ No PAT record for owner '${owner}' in '${github_pat_file}'.${NC}"
-        else
-            echo -e "${RED}❌ Failed to get PAT from file '${github_pat_file}' for owner '${owner}' ${NC}"
-        fi
+        echo -e "${BLUE}ℹ️ No PAT record for owner '${owner}' in '${github_pat_file}'.${NC}"
         return "$GIT_AUTH_NO_OWNER_PAT"
     fi
 
@@ -64,9 +65,6 @@ set_github_auth_for_repo() {
     local obfuscated_pat="$(obfuscate_pat $pat)"
     echo "GITHUB_TOKEN (${PURPLE}${obfuscated_pat}${NC}) set for ${YELLOW}${owner}${NC}"
     export GITHUB_TOKEN=$pat
-
-    # TODO: is it worth to do this check?
-    #check_repo_access "$repo_path"
 }
 
 # Sets GITHUB_TOKEN for a repository that can be owned by an account without a PAT record.
@@ -77,7 +75,7 @@ set_github_auth_for_repo_or_agent() {
     local repo_url=${1:?The repository URL must be specified}
     local rc=0
 
-    set_github_auth_for_repo "$repo_url" info || rc=$?
+    set_github_auth_for_repo "$repo_url" || rc=$?
 
     case $rc in
         "$GIT_AUTH_OK")
@@ -96,7 +94,9 @@ set_github_auth_for_repo_or_agent() {
 
 set_default_github_token() {
     #echo "set_default_github_token"
-    local pat=$(grep "^${GITHUB_AGENT_ACCOUNT}:" "$github_pat_file" | cut -d':' -f2 || true)
+    # The sed is just trim_end: a PAT pasted with trailing spaces would otherwise be
+    # exported as-is and make gh fail auth with no visible cause.
+    local pat=$(grep "^${GITHUB_AGENT_ACCOUNT}:" "$github_pat_file" | cut -d':' -f2 | sed 's|[[:space:]]*$||' || true)
     if [ -z "$pat" ]; then
         echo -e "❌ ${RED}Failed to get PAT from file '${github_pat_file}' for '${GITHUB_AGENT_ACCOUNT}' ${NC}"
         return 1
@@ -343,6 +343,8 @@ obfuscate_pat() {
 }
 
 
+# Add/remove/show the per-account PAT records used by the GitHub commands.
+# Called from start_common.sh only, which defines choose_from_menu.
 manage_git_credentials() {
     echo -e "${YELLOW}We use a custom file to manage GitHub PAT (${BLUE}$github_pat_file${NC}${YELLOW}).\n \
 (The usual .git-credentials file is not used because not easy to read and lead to mistakes due to not properly impemented per-HTTP functionality)\n \
@@ -384,56 +386,53 @@ Values are stored as <account>:<PAT>.${NC}"
     }
 
     # MAIN LOOP
+    local prompt=$'\e[34mSelect an option: \e[0m' rc=0 choice
     while true; do
         # Refresh the visual list every time the loop repeats
         load_and_print_list
 
         echo -e "\n${BLUE}------------------------${NC}"
-        PS3=$'\e[34mSelect an option: \e[0m'
 
-        # Use select inside the while loop
-        select choice in "Show-not-obfuscated" "Add" "Remove" "Exit"; do
-            case "$choice" in
-                "Show-not-obfuscated")
-                    #echo -e "\n${GREEN}Raw File Content:${NC}" 
-                    cat $github_pat_file
-                    break # Break out of 'select', but stay in 'while' to refresh
-                ;;
-                "Add")
-                    read_input "GitHub account (user or org): " || { echo "(cancelled)"; break; }
-                    account=$INPUT
-                    read_input "GitHub account PAT (hidden): " hidden || { echo "(cancelled)"; break; }
-                    pat=$INPUT
+        rc=0
+        choose_from_menu "$prompt" "Show-not-obfuscated" "Add" "Remove" "Exit" || rc=$?
+        if [[ $rc -ne 0 ]]; then
+            return 0   # ESC or closed input: back to the main menu
+        fi
+        choice=$MENU_CHOICE
 
-                    if  [[ -n "$account" && -n "$pat" ]]; then 
-                    # Append new credential
-                        echo "${account}:${pat}" >> "$github_pat_file"
-                        echo -e "${GREEN}✓ Credential added!${NC}"
-                    fi
-                    break
-                ;;
-                "Remove")
-                    # Re-run print so they see current numbers before choosing
-                    load_and_print_list
-                    read_input "Enter number to remove: " || { echo "(cancelled)"; break; }
-                    index=$INPUT
+        case "$choice" in
+            "Show-not-obfuscated")
+                cat "$github_pat_file"
+            ;;
+            "Add")
+                read_input "GitHub account (user or org): " || { echo "(cancelled)"; continue; }
+                account=$INPUT
+                read_input "GitHub account PAT (hidden): " hidden || { echo "(cancelled)"; continue; }
+                pat=$INPUT
 
-                    if [[ "$index" =~ ^[0-9]+$ ]]; then
-                        sed -i "${index}d" "$github_pat_file"
-                        echo -e "${YELLOW}Removed.${NC}"
-                    else
-                        echo -e "${RED}Invalid number.${NC}"
-                    fi
-                    break
-                ;;
-                "Exit")
-                    return 0
-                    ;;
-                *)
-                    echo -e "${RED}Invalid selection.${NC}"
-                    break ;;
-            esac
-        done
+                if  [[ -n "$account" && -n "$pat" ]]; then 
+                # Append new credential
+                    echo "${account}:${pat}" >> "$github_pat_file"
+                    echo -e "${GREEN}✓ Credential added!${NC}"
+                fi
+            ;;
+            "Remove")
+                # Re-run print so they see current numbers before choosing
+                load_and_print_list
+                read_input "Enter number to remove: " || { echo "(cancelled)"; continue; }
+                index=$INPUT
+
+                if [[ "$index" =~ ^[0-9]+$ ]]; then
+                    sed -i "${index}d" "$github_pat_file"
+                    echo -e "${YELLOW}Removed.${NC}"
+                else
+                    echo -e "${RED}Invalid number.${NC}"
+                fi
+            ;;
+            "Exit")
+                return 0
+            ;;
+        esac
     done
 }
 

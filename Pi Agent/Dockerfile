@@ -11,8 +11,9 @@ RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-reco
     && apt-get install -y nodejs \
     && apt-get install -y ffmpeg \
     && apt-get purge -y --auto-remove -o APT::AutoRemove::RecommendsImportant=false \
+    && apt-get install pnpm@latest-10  \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
-
+   
 #--- Rust
 RUN curl -fsSL https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
 ENV PATH="${PATH}:/root/.cargo/bin"

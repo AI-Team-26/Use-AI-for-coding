@@ -33,13 +33,13 @@ cp ../scripts/start_common.sh "$docker_volumes/scripts/start_common.sh"
 cp ../scripts/git_common.sh "$docker_volumes/scripts/git_common.sh"
 cp ../scripts/utils.sh "$docker_volumes/scripts/utils.sh"
 cp for_docker_volume/start.sh "$docker_volumes/scripts/start.sh"
-#cp .env "$docker_volumes/scripts/.env"
-#cp for-docker-volumes/run_loop.sh "$docker_volumes/scripts/run_loop.sh"
 cat << EOF > "$docker_volumes/scripts/.env"
 GITHUB_AGENT_ACCOUNT=$GITHUB_AGENT_ACCOUNT
+GITHUB_ORG=$GITHUB_ORG
 GITHUB_COMMIT_EMAIL=$GITHUB_COMMIT_EMAIL
 EXA_API_KEY=$EXA_API_KEY
 EOF
+
 
 # Set GitHub PAT (for Agent Account and Organization)
 account_pat="$GITHUB_AGENT_ACCOUNT_PAT"
@@ -68,8 +68,7 @@ for agent in "${!agents[@]}"; do
     # Create target directory structure
     mkdir -p "$docker_volumes/$agent/projects"
     docker_volume_pi_agent="$docker_volumes/$agent/.pi/agent"
-    mkdir -p "$docker_volume_pi_agent/skills"
-    mkdir -p "$docker_volume_pi_agent/extensions"
+    mkdir -p "$docker_volume_pi_agent"
 
     # Copy configuration files
     cp for_docker_volume/agent/AGENTS.md "$docker_volume_pi_agent/AGENTS.md"
@@ -90,14 +89,14 @@ for agent in "${!agents[@]}"; do
     sed -i "s/{{AI_AGENT_NAME}}/$AI_AGENT_NAME/g" "$docker_volume_pi_agent/AGENTS.md"
     sed -i "s/{{AI_AGENT_COLOR}}/$AI_AGENT_COLOR/g" "$docker_volume_pi_agent/AGENTS.md"
 
-    # Copy skills and extensions recursively
-    cp -r for_docker_volume/skills/* "$docker_volume_pi_agent/skills/" || true
-    # WARN careful to not copy node_modules !
-    #cp -r agent/extensions/* "$docker_volume_pi_agent/extensions/" || true
-    # Only top-level *.ts are shipped; WIP/ is intentionally excluded (keep it that way)
-    cp for_docker_volume/extensions/*.ts "$docker_volume_pi_agent/extensions/" || true
-    cp -r for_docker_volume/extensions/_shared "$docker_volume_pi_agent/extensions/" || true
-    cp -r for_docker_volume/extensions/todo-task "$docker_volume_pi_agent/extensions/" || true
+    rm -rf "$docker_volume_pi_agent/skills"
+    cp -r for_docker_volume/skills "$docker_volume_pi_agent/skills"
+
+    # Copy extensions
+    rm -rf "$docker_volume_pi_agent/extensions"
+    mkdir -p "$docker_volume_pi_agent/extensions"
+    cp for_docker_volume/extensions/*.ts "$docker_volume_pi_agent/extensions/"
+    cp -r for_docker_volume/extensions/_shared for_docker_volume/extensions/todo-task "$docker_volume_pi_agent/extensions/"
 
     # Set secret keys
     sed -i "s/{{NOVITAAI_API_KEY}}/$NOVITAAI_API_KEY/g" "$docker_volume_pi_agent/models.json"
@@ -112,12 +111,14 @@ for agent in "${!agents[@]}"; do
     sed -i "s/{{MISTRAL_API_KEY}}/$MISTRAL_API_KEY/g" "$docker_volume_pi_agent/models.json"
     sed -i "s/{{DEEPSEEK_API_KEY}}/${DEEPSEEK_API_KEY:-}/g" "$docker_volume_pi_agent/models.json"
     sed -i "s/{{AELDER_API_KEY}}/${AELDER_API_KEY:-}/g" "$docker_volume_pi_agent/models.json"
+    sed -i "s/{{DALILA_API_KEY}}/$DALILA_API_KEY/g" "$docker_volume_pi_agent/models.json"
 
     sed -i "s/{{OFOX_API_KEY}}/$OFOX_API_KEY/g" "$docker_volume_pi_agent/models.json"
     sed -i "s/{{GEMINI_API_KEY}}/$GEMINI_API_KEY_PI_AGENT/g" "$docker_volume_pi_agent/models.json"
     sed -i "s/{{ALIBABA_API_KEY}}/$ALIBABA_API_KEY/g" "$docker_volume_pi_agent/models.json"
     sed -i "s/{{ALIBABA_API_KEY_PLAN}}/$ALIBABA_API_KEY_PLAN/g" "$docker_volume_pi_agent/models.json"
     sed -i "s/{{ENTRIM_API_KEY}}/$ENTRIM_API_KEY_PI_AGENT/g" "$docker_volume_pi_agent/models.json"
+    
 
     echo -e "✔️  Done copying for ${agent}"
 done

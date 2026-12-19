@@ -77,11 +77,12 @@ Bullet list points
 | · |  
 | ◦ |   
 | ○ |  
-| ¤ |  
+| ¤ |
+| ⋆ |
 | ✦ |  
 | ☆ |  
 | ★ |  
-| ⋆ |  
+  
 
 Squares:       🟥 🟧 🟨 🟩 🟦 🟪 🟫
 Circles:       🔴 🟠 🟡 🟢 🔵 🟣 🟤
