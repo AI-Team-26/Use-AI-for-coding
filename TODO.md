@@ -145,10 +145,6 @@
   - resolve `constants.sh` / CWD against the script location, not the caller's CWD
   - quote `$docker_image`
 
-- Bug 89 | The icon for activity indication always shows it in idle (hand). 
-  It doesn't care about sub-agents.  
-  If there are sub-agents running it should bye "running". So should be "idle" only when there is NO activity at all.
-  
 - Feature 999 | Test
   This is a fake feature, just to test the todo-task extension.
   Write an empty file.    
@@ -156,6 +152,7 @@
   Don't remove this feature from TODO in the PR.
 
 ## DONE (latest tasks completed)
+- Bug 89 [fix/89_subagent_activity_icon]: terminal-title icon shows "running" while the viewed session or any of its sub-agent sessions is working; idle only when the whole family is idle
 - Feature 74 [feat/74a_shared_arg_parser]: `_shared/command-args.ts` parses `/feature`, `/bugfix` and `/review` arguments with per-command rules; `_shared/prompt-entry.ts` holds the `-show` transcript entry; `_shared/pr-workflow.ts` holds `resolveOpenPr`, `switchToPrBranch` and the one `viewPr` helper
 - Fix 105 [fix/105_quit_back_to_menu]: `/quit` returns to the project menu instead of stopping the container; `USE_PI_EXEC=true` in start.sh restores the old exec behaviour; docker stop still shuts pi down cleanly
 - Feature 78 [feat/78_checkout_blocked_main]: `pullLatestMain` asks once (stash / discard / cancel) when local changes block `git checkout main`, then retries; `/feature` no longer stops on a dirty tree
