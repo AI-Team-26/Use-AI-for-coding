@@ -26,12 +26,12 @@ all of these on second-card bandwidth.
 
 | Model                        | Second GPU slot             | M.2 slots                              | Both M.2 with two GPUs | WiFi  | Notes                                                    |
 | ---------------------------- | --------------------------- | -------------------------------------- | ---------------------- | ----- | --------------------------------------------------------- |
+| ASUS ROG Crosshair VIII Dark Hero X570 | chipset x4 (~7.9 GB/s) | 2× 4.0 x4 (CPU + chipset) | yes | yes* | High-end: 14+2 VRM, premium build, WiFi. No x8/x8 split — second card same bandwidth. |
 | Gigabyte X570 Aorus Elite    | chipset, 4.0 x4 (~7.9 GB/s) | 2× 4.0 x4 (one per source)             | yes                    | no*   | No port sharing between the M.2 slots. *WiFi variant adds Intel AC (WiFi 5). |
+| X570S (S-series boards)     | **CPU x8/x8** on some boards | varies — check per model               | depends on split       | varies | VRM: 12+2 to 16+2; better cooling, sustained load. Some split CPU lanes x8/x8 (better second-card load) vs chipset slot. |
 | MSI MPG X570 Gaming Plus     | chipset, 4.0 x4 (~7.9 GB/s) | 1× 4.0 x4 (CPU) + 1× 3.0 x4 (chipset)  | yes                    | no    | Bundles #2 and #4 (with 5800X, RAM). Cheapest per part.   |
 | ASUS Prime X570-P            | chipset, 4.0 x4 (~7.9 GB/s) | 1× 4.0 x4 (CPU) + 1× 4.0 x4 (chipset)  | yes                    | no    | Basic board, weakest VRM here, fine up to 5600/5700X.     |
 | Gigabyte X570 UD             | chipset, 4.0 x4 (~7.9 GB/s) | 1× 4.0 x4 (CPU) only                   | n/a                   | no    | Budget board: no second NVMe at all. 10+2 phase VRM.      |
-| X570S (S-series boards)     | **CPU x8/x8** on some boards | varies — check per model               | depends on split       | varies | VRM: usually 12+2 to 16+2; better cooling, higher sustained load than Aorus Elite / UD. Check PCI split in manual — some split CPU lanes x8/x8 (better second-card load) vs chipset slot. |
-| ASUS ROG Crosshair VIII Dark Hero X570 | chipset x4 (~7.9 GB/s) | 2× 4.0 x4 (CPU + chipset) | yes | yes* | High-end: strong VRM (14+2), premium build. No x8/x8 split — second card same bandwidth as chipset boards. *WiFi on Dark Hero. |
 | X570 UD / X570S UD (budget)  | chipset x4 (~7.9 GB/s)     | 1× 4.0 x4 (CPU) only                   | n/a                   | no    | VRM: 10+2 to 12+2, weaker than X570S non-UD; okay to ~5600/5700, not for sustained high-watt load. No x8/x8 split; second card same bandwidth as other chipset boards. |
 
 All four give the second card the same ~7.9 GB/s, which is double what any Group 2 B550 gives (3.9 GB/s).
