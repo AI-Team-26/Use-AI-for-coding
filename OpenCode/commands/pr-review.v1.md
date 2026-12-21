@@ -5,8 +5,8 @@ subagent: false
 
 If no number was provided, reply with the usage `/review <N> [note]` and do nothing else.
 Otherwise, review **PR $1** of this repository.
-- Number: `$1`
-- Optional user note: `$2`
+- Number: $1
+- Optional user note: $2
 
 If PR is not "open" highlight it in the response.  
 
@@ -25,4 +25,4 @@ Do not point that the branch is behind main.
 After you wrote your points, check them again, one by one, to verify it is not a false claim.  
   
 Report a recap specifying if there are blocking points (changes request) or PR can be merged as it is.  
-**IMPORTANT** The very last line of your response MUST be exactly this: "[REVIEW FOR `$1` DONE]".
+**IMPORTANT** The very last line of your response MUST be exactly this: "[REVIEW FOR $1 DONE]".
