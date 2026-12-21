@@ -1,5 +1,5 @@
 #FROM debian:bookworm-slim
-FROM mcr.microsoft.com/dotnet/sdk:10.0 
+FROM mcr.microsoft.com/dotnet/sdk:11.0 
 
 # Install prerequisites: Node.js 24 and security requisites
 # and libs for Rust 
@@ -7,6 +7,7 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0
 RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
     wget gpg ca-certificates curl git gnupg jq \
     build-essential pkg-config libssl-dev \
+    python3 python3-pip \
     && curl -fsSL https://deb.nodesource.com/setup_24.x | bash - \
     && apt-get install -y nodejs \
     && apt-get install -y ffmpeg \
