@@ -101,6 +101,7 @@ for agent in "${!agents[@]}"; do
     # Set secret keys
     sed -i "s/{{NOVITAAI_API_KEY}}/$NOVITAAI_API_KEY/g" "$docker_volume_pi_agent/models.json"
     sed -i "s/{{OPENROUTER_API_KEY}}/$OPENROUTER_API_KEY/g" "$docker_volume_pi_agent/models.json"
+    sed -i "s/{{EUROUTER_API_KEY}}/$EUROUTER_API_KEY/g" "$docker_volume_pi_agent/models.json"    
     sed -i "s/{{CLOUDFLARE_API_KEY}}/$CLOUDFLARE_API_KEY/g" "$docker_volume_pi_agent/models.json"
     sed -i "s/{{CLOUDFLARE_ACCOUNT_ID}}/$CLOUDFLARE_ACCOUNT_ID/g" "$docker_volume_pi_agent/models.json"
     sed -i "s/{{INFERX_API_KEY}}/$INFERX_API_KEY/g" "$docker_volume_pi_agent/models.json"
