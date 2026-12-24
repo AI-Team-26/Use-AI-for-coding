@@ -56,11 +56,15 @@
 
 - Feature 104 - Use the GitHub app for reviews. 
 
-- Feature 102 | Menu is hidden when the shall is reopened on an already running agent.
+- Feature 102 | Menu is hidden when the shell is reopened on an already running agent.
   I'm not sure how (and if) is possible to recognize this event/situation, so a workaround can be reprint the menu when there is this message: "⚠️ Invalid selection".
   This is a workaround because the user has to enter an invalid inout ("0", a number too big or a non-number).
 
+
 ### Pi Agent
+
+- Feature 106 - extension or skill to delegate a job to a subagent (call to pi with prompt that asks for a compact result to pass back to the caller)
+  https://www.youtube.com/watch?v=KRVYUkM16hE
 
 - Feature 26 [SUSPENDED] | Pi agent: https://pi.dev/packages/pi-voice-stt tp add voice commands to Pi
 
@@ -158,10 +162,3 @@
 - Feature 78 [feat/78_checkout_blocked_main]: `pullLatestMain` asks once (stash / discard / cancel) when local changes block `git checkout main`, then retries; `/feature` no longer stops on a dirty tree
 - Feature 103 [feat/103_review_show_prompt]: `/review N -show` (also `-print`/`-dry`) prints the review prompt in the transcript and starts nothing; the prompt text lives in one `buildReviewPrompt()` so printed and injected prompts cannot diverge
 - Feature 63 [feat/63_default_token_non_git]: `select_project` sets the agent account PAT as default GITHUB_TOKEN at menu start, so gh works in non-GIT folders too; selecting a repo still switches to its owner PAT
-- Feature 101 [feat/101_show_task_prompt]: `/feature N -show` (also `-print`/`-dry`, same for `/bugfix`) prints the task prompt in the TUI without starting anything; the prompt text lives in one `buildTaskPrompt()` used by both paths
-- Feature 41 [feat/41_continue_command]: new Pi extension `/continue` — sends a status-check prompt to the current session, chosen by the current Git branch (work branch vs main)
-- Feature 100 [feat/100_shared_menu_helper]: `choose_from_menu` in `scripts/start_common.sh` reads the menu choice once for `select_project`, `select_org_repo` and `delete_proj` (ESC, EOF, empty line and range check in one place)
-- Feature 99 [feat/99_clone_org_repo_select]: "Clone a repository" lists the `$GITHUB_ORG` repos not yet in /projects (first item: "Add it manually" = old URL input); `GITHUB_ORG` is now exported into `/scripts/.env` by both containers_setup.sh
-- Feature 97 [fix/97_wipe_extensions_volume]: `containers_setup.sh` wipes and re-copies `skills` and `extensions` in each docker volume
-- Bug 98 [fix/98_osc8_st_terminator]: `osc8Link()` terminates OSC 8 hyperlinks with ST (`\x1b\\`) instead of BEL, so a broken render path can no longer ring the terminal bell; output is byte-identical to pi-tui `hyperlink()`
-- Feature 40 [feat/40_shared_common_helpers]: `git-info.ts`, `agent-name.ts`, `llama-server-model.ts`, `new.ts` reuse `_shared/common.ts` (colors, safeNotify, safeSetStatus); deployed copies in `~/.pi/agent/extensions` are refreshed by the user's VS Code task
